@@ -1,0 +1,70 @@
+{
+  "note": "Fantasy: workspace tabs and the window title on the left; the track in the middle; the palette strip, NET, VOL, battery, the tray, the clock and OFF on the right — pair with the fantasy skin",
+  "note_ru": "Fantasy: слева вкладки столов и заголовок окна; посередине трек; справа полоска палитры, NET, VOL, батарея, трей, часы и OFF — в паре со скином fantasy",
+  "position": "top",
+  "layout": {
+    "left": [
+      {
+        "id": "fx-workspaces",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/FxModule.qml",
+        "kind": "workspaces"
+      },
+      {
+        "id": "fx-title",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/FxModule.qml",
+        "kind": "title"
+      }
+    ],
+    "center": [
+      {
+        "id": "fx-media",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/FxModule.qml",
+        "kind": "media"
+      }
+    ],
+    "right": [
+      {
+        "id": "fx-palette",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/FxModule.qml",
+        "kind": "palette"
+      },
+      {
+        "id": "fx-net",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/FxModule.qml",
+        "kind": "net"
+      },
+      {
+        "id": "fx-vol",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/FxModule.qml",
+        "kind": "vol"
+      },
+      {
+        "id": "fx-battery",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/FxModule.qml",
+        "kind": "battery"
+      },
+      {
+        "id": "omarchy.tray"
+      },
+      {
+        "id": "fx-clock",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/FxModule.qml",
+        "kind": "clock"
+      },
+      {
+        "id": "fx-power",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/FxModule.qml",
+        "kind": "power"
+      }
+    ]
+  }
+}

@@ -14,6 +14,7 @@ import "modules" as Mods
 //   space     — черта 2 px акцентом снизу при наведении и открытой панели (его Module.qml);
 //   crt       — подложка акцентом 18 % при наведении, на 3 px от краёв (его Retro Module.qml);
 //   handheld  — при наведении — перевёрнутая клетка цветом фона экрана 25 % (строка статуса консоли);
+//   fantasy   — при наведении — клетка цветом onAccent 25 % (строка редактора фэнтези-консоли);
 //   room      — на полке Cozy Room ничего не подкладывается, при наведении — тёплый свет лампы 18 %;
 //   quest     — своё окно-диалог QuestWin под модулем (как у модулей Quest), при наведении рамка — золото курсора;
 //   yami      — квадратная ячейка, при наведении — текст 14 %;
@@ -43,7 +44,7 @@ Item {
 
   // ── поля и перекраска ──
   readonly property var pads: ({
-    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5], quest: [12, 12], room: [6, 6], handheld: [4, 4],
+    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5], quest: [12, 12], room: [6, 6], handheld: [4, 4], fantasy: [4, 4],
     yami: [6, 6], vitreus: [6, 6], glyph: [6, 6], dotmatrix: [6, 6]
   })
   readonly property real padStart: !pads[rice] ? 0 : separators ? pads[rice][0] : 8
@@ -172,6 +173,15 @@ Item {
     readonly property rect r: dress.box(dress.along, dress.across - 8)
     x: r.x; y: r.y; width: r.width; height: r.height
     color: dress.a(hhPal.bg, dress.hot ? 0.25 : 0)
+  }
+
+  // Fantasy: подсветка клеткой при наведении
+  Mods.FxPal { id: fxPal }
+  Rectangle {
+    visible: dress.rice === "fantasy"
+    readonly property rect r: dress.box(dress.along, dress.across - 6)
+    x: r.x; y: r.y; width: r.width; height: r.height
+    color: dress.a(fxPal.onAccent, dress.hot ? 0.25 : 0)
   }
 
   // Space: черта акцентом снизу, вырастает из середины
