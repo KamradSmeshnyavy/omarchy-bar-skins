@@ -13,6 +13,7 @@ import "modules" as Mods
 //   unit3     — тонкая черта слева (текст 8 %), как между его модулями справа, при наведении — лёгкая подложка;
 //   space     — черта 2 px акцентом снизу при наведении и открытой панели (его Module.qml);
 //   crt       — подложка акцентом 18 % при наведении, на 3 px от краёв (его Retro Module.qml);
+//   quest     — своё окно-диалог QuestWin под модулем (как у модулей Quest), при наведении рамка — золото курсора;
 //   yami      — квадратная ячейка, при наведении — текст 14 %;
 //   vitreus   — скруглённая подложка (текст 10 %) при наведении, как у иконок Vitreus;
 //   glyph     — круглая подложка (текст 8 %) при наведении;
@@ -40,7 +41,7 @@ Item {
 
   // ── поля и перекраска ──
   readonly property var pads: ({
-    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5],
+    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5], quest: [12, 12],
     yami: [6, 6], vitreus: [6, 6], glyph: [6, 6], dotmatrix: [6, 6]
   })
   readonly property real padStart: !pads[rice] ? 0 : separators ? pads[rice][0] : 8
@@ -138,6 +139,17 @@ Item {
     width: dress.vertical ? dress.width - 6 : dress.width
     height: dress.vertical ? dress.height : dress.height - 6
     color: Qt.rgba(dress.accent.r, dress.accent.g, dress.accent.b, dress.hot ? 0.18 : 0)
+  }
+
+  // Quest: окно-диалог поперёк бара на 6 px уже его толщины
+  Mods.QuestPal { id: questPal }
+  Mods.QuestWin {
+    visible: dress.rice === "quest"
+    pal: questPal
+    pad: 0
+    lit: dress.hot
+    readonly property rect r: dress.box(dress.along, dress.across - 6)
+    x: r.x; y: r.y; width: r.width; height: r.height
   }
 
   // Space: черта акцентом снизу, вырастает из середины

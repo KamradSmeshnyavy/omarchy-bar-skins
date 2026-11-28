@@ -1,0 +1,22 @@
+{
+  "note": "Quest (own pixel rice): no strip — a row of small role-playing-game dialogue windows along the top (each module draws its own window with a double light frame and a gradient), 40 px",
+  "note_ru": "Quest (свой пиксельный райс): без полосы — вдоль верха ряд маленьких окон-диалогов ролевой игры (каждый модуль рисует своё окно с двойной светлой рамкой и градиентом), 40 px",
+  "shape": "full",
+  "gap": 0,
+  "margin": 0,
+  "width": 1.0,
+  "height": 40,
+  "padding": 8,
+  "background": "background",
+  "backgroundAlpha": 0.0,
+  "border": "foreground",
+  "borderWidth": 0,
+  "radius": 0,
+  "hardShadow": 0,
+  "shadow": false,
+  "text": "foreground",
+  "active": "accent",
+  "moduleStyle": "plain",
+  "spacing": 6,
+  "font": "Pixelify Sans"
+}

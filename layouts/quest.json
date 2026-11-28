@@ -1,0 +1,64 @@
+{
+  "note": "Quest: workspaces with the pointing hand and the window title on the left; the day and the clock in the middle; HP / MP / EXP / LV, gold, music, net / sound / messages, tray and power on the right — pair with the quest skin",
+  "note_ru": "Quest: слева столы с рукой-курсором и заголовок окна; посередине день и часы; справа HP / MP / EXP / LV, золото, музыка, сеть / звук / сообщения, трей и питание — в паре со скином quest",
+  "position": "top",
+  "layout": {
+    "left": [
+      {
+        "id": "quest-workspaces",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/QuestModule.qml",
+        "kind": "workspaces"
+      },
+      {
+        "id": "quest-title",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/QuestModule.qml",
+        "kind": "title"
+      }
+    ],
+    "center": [
+      {
+        "id": "quest-clock",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/QuestModule.qml",
+        "kind": "clock"
+      }
+    ],
+    "right": [
+      {
+        "id": "quest-media",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/QuestModule.qml",
+        "kind": "media"
+      },
+      {
+        "id": "quest-stats",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/QuestModule.qml",
+        "kind": "stats"
+      },
+      {
+        "id": "quest-gold",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/QuestModule.qml",
+        "kind": "gold"
+      },
+      {
+        "id": "quest-status",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/QuestModule.qml",
+        "kind": "status"
+      },
+      {
+        "id": "omarchy.tray"
+      },
+      {
+        "id": "quest-power",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/QuestModule.qml",
+        "kind": "power"
+      }
+    ]
+  }
+}
