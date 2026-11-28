@@ -1,0 +1,64 @@
+{
+  "note": "Handheld: workspaces and the window title on the left; the track in the middle; NET, VOL, battery cells, the tray, the clock and OFF on the right — pair with the handheld skin",
+  "note_ru": "Handheld: слева столы и заголовок окна; посередине трек; справа NET, VOL, ячейки батареи, трей, часы и OFF — в паре со скином handheld",
+  "position": "top",
+  "layout": {
+    "left": [
+      {
+        "id": "hh-workspaces",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HhModule.qml",
+        "kind": "workspaces"
+      },
+      {
+        "id": "hh-title",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HhModule.qml",
+        "kind": "title"
+      }
+    ],
+    "center": [
+      {
+        "id": "hh-media",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HhModule.qml",
+        "kind": "media"
+      }
+    ],
+    "right": [
+      {
+        "id": "hh-net",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HhModule.qml",
+        "kind": "net"
+      },
+      {
+        "id": "hh-vol",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HhModule.qml",
+        "kind": "vol"
+      },
+      {
+        "id": "hh-battery",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HhModule.qml",
+        "kind": "battery"
+      },
+      {
+        "id": "omarchy.tray"
+      },
+      {
+        "id": "hh-clock",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HhModule.qml",
+        "kind": "clock"
+      },
+      {
+        "id": "hh-power",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HhModule.qml",
+        "kind": "power"
+      }
+    ]
+  }
+}
