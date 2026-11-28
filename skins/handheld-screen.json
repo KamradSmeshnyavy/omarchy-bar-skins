@@ -1,0 +1,23 @@
+{
+  "note": "Handheld (own pixel rice), status line like the screen: one 28 px strip across the top in the screen's background colour with a 2 px line in the text colour under it; modules write in the text colour (the other way round from the inverted handheld skin)",
+  "note_ru": "Handheld (свой пиксельный райс), строка статуса как экран: одна полоса 28 px во весь верх цветом фона экрана с чертой 2 px цветом текста снизу; модули пишут цветом текста (наоборот от перевёрнутого скина handheld)",
+  "shape": "full",
+  "gap": 0,
+  "margin": 0,
+  "width": 1.0,
+  "height": 28,
+  "padding": 6,
+  "background": "background",
+  "backgroundAlpha": 1.0,
+  "border": "foreground",
+  "borderWidth": 2,
+  "radius": 0,
+  "hardShadow": 0,
+  "shadow": false,
+  "text": "foreground",
+  "active": "foreground",
+  "moduleStyle": "plain",
+  "spacing": 4,
+  "font": "Press Start 2P",
+  "borderAlpha": 1.0
+}

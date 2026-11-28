@@ -6,7 +6,8 @@ import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 
 // Модули бара райса Handheld (omarchy-rices/handheld, свой) — kamradsmeshnyavy.bar. Бар — перевёрнутая строка статуса
-// экрана консоли (скин handheld: фон — цвет текста экрана), модули пишут цветом фона экрана (HhPal.bg), Press Start 2P 8 px.
+// экрана консоли (скин handheld: фон — цвет текста экрана, или handheld-screen — как экран), цвет текста модуль берёт
+// по живому bar-skin.json; Press Start 2P 8 px.
 // settings.kind:
 //   workspaces — «1 2 [3] 4»: текущий — в перевёрнутой клетке, занятые — ярко, пустые — тусклее; клик — стол, колесо — соседний;
 //   title      — заголовок окна (до 36 знаков; окно с другого стола не показывается);
@@ -24,8 +25,19 @@ Item {
   readonly property int across: bar && bar.barSize ? bar.barSize : 28
   readonly property string kind: String(settings && settings.kind || "clock")
   HhPal { id: pal }
-  readonly property color txt: pal.bg               // текст на строке статуса
-  readonly property color txtDim: pal.alpha(pal.bg, 0.55)
+  // строка статуса перевёрнутая (скин handheld: фон — цвет текста экрана) или как экран (handheld-screen): по живому
+  // bar-skin.json — тот же выбор, что в панели настроек Handheld («СТРОКА СТАТУСА»)
+  property bool inverted: true
+  FileView {
+    path: Quickshell.env("HOME") + "/.config/omarchy/bar-skin.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: { try { root.inverted = String(JSON.parse(text()).background || "foreground") === "foreground" } catch (e) { root.inverted = true } }
+  }
+  readonly property color txt: inverted ? pal.bg : pal.ink        // текст на строке статуса
+  readonly property color txtDim: pal.alpha(txt, 0.55)
+  readonly property color strip: inverted ? pal.ink : pal.bg       // цвет самой строки (текст в выбранной клетке)
 
   readonly property bool shown: kind === "media" ? song !== "" : kind === "battery" ? hasBattery : kind === "title" ? title !== "" : true
   implicitWidth: shown ? (kind === "workspaces" ? ws.implicitWidth + 8 : row.implicitWidth + 14) : 0
@@ -105,7 +117,7 @@ Item {
         Text {
           anchors.centerIn: parent
           text: String(cell.modelData)
-          color: cell.lit ? pal.ink : ws.count(cell.modelData) ? root.txt : root.txtDim
+          color: cell.lit ? root.strip : ws.count(cell.modelData) ? root.txt : root.txtDim
           font.family: pal.title; font.pixelSize: 8
         }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
