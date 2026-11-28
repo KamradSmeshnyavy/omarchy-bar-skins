@@ -13,6 +13,7 @@ import "modules" as Mods
 //   unit3     — тонкая черта слева (текст 8 %), как между его модулями справа, при наведении — лёгкая подложка;
 //   space     — черта 2 px акцентом снизу при наведении и открытой панели (его Module.qml);
 //   crt       — подложка акцентом 18 % при наведении, на 3 px от краёв (его Retro Module.qml);
+//   room      — на полке Cozy Room ничего не подкладывается, при наведении — тёплый свет лампы 18 %;
 //   quest     — своё окно-диалог QuestWin под модулем (как у модулей Quest), при наведении рамка — золото курсора;
 //   yami      — квадратная ячейка, при наведении — текст 14 %;
 //   vitreus   — скруглённая подложка (текст 10 %) при наведении, как у иконок Vitreus;
@@ -41,7 +42,7 @@ Item {
 
   // ── поля и перекраска ──
   readonly property var pads: ({
-    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5], quest: [12, 12],
+    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5], quest: [12, 12], room: [6, 6],
     yami: [6, 6], vitreus: [6, 6], glyph: [6, 6], dotmatrix: [6, 6]
   })
   readonly property real padStart: !pads[rice] ? 0 : separators ? pads[rice][0] : 8
@@ -150,6 +151,17 @@ Item {
     lit: dress.hot
     readonly property rect r: dress.box(dress.along, dress.across - 6)
     x: r.x; y: r.y; width: r.width; height: r.height
+  }
+
+  // Cozy Room: тёплый свет лампы при наведении (модуль стоит на полке-тайле)
+  Mods.RoomPal { id: roomPal }
+  Rectangle {
+    visible: dress.rice === "room"
+    readonly property rect r: dress.box(dress.along, dress.across - 16)
+    x: r.x; y: r.y - 2; width: r.width; height: r.height
+    radius: 4
+    color: dress.a(roomPal.lamp, dress.hot ? 0.18 : 0)
+    Behavior on color { ColorAnimation { duration: 150 } }
   }
 
   // Space: черта акцентом снизу, вырастает из середины

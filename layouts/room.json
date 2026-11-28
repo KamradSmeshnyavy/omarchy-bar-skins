@@ -1,0 +1,58 @@
+{
+  "note": "Cozy Room: book workspaces on the left; the paper clock tag in the middle; the radio with the track, the antenna, the horn with the volume, the candle battery, the tray and the door on the right — pair with the room skin (bar at the bottom)",
+  "note_ru": "Cozy Room: слева книги-столы; посередине бумажный ярлычок с часами; справа радио с треком, антенна, рог с громкостью, свеча-батарея, трей и дверь — в паре со скином room (бар снизу)",
+  "position": "bottom",
+  "layout": {
+    "left": [
+      {
+        "id": "room-workspaces",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/RoomModule.qml",
+        "kind": "workspaces"
+      }
+    ],
+    "center": [
+      {
+        "id": "room-clock",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/RoomModule.qml",
+        "kind": "clock"
+      }
+    ],
+    "right": [
+      {
+        "id": "room-media",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/RoomModule.qml",
+        "kind": "media"
+      },
+      {
+        "id": "room-net",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/RoomModule.qml",
+        "kind": "net"
+      },
+      {
+        "id": "room-vol",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/RoomModule.qml",
+        "kind": "vol"
+      },
+      {
+        "id": "room-battery",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/RoomModule.qml",
+        "kind": "battery"
+      },
+      {
+        "id": "omarchy.tray"
+      },
+      {
+        "id": "room-power",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/RoomModule.qml",
+        "kind": "power"
+      }
+    ]
+  }
+}
