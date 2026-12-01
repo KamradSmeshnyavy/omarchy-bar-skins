@@ -1,0 +1,23 @@
+{
+  "note": "AngelOS (port of angelOS by MixaDoDs, MIT): his Win98 taskbar — a 40 px strip along the bottom in the theme background at 84 % (his Theme.panel), a thin line in the text colour; the modules are his own bar parts (modules/AngModule.qml): Start, heart workspaces, window buttons, lyrics, tray, clock",
+  "note_ru": "AngelOS (порт angelOS by MixaDoDs, MIT): его таскбар Win98 — полоса 40 px внизу цветом фона темы на 84 % (его Theme.panel), тонкая линия цветом текста; модули — его части панели (modules/AngModule.qml): «Пуск», сердечки-столы, кнопки окон, лирика, трей, часы",
+  "shape": "full",
+  "gap": 0,
+  "margin": 0,
+  "width": 1.0,
+  "height": 40,
+  "padding": 4,
+  "background": "background",
+  "backgroundAlpha": 0.84,
+  "border": "foreground",
+  "borderWidth": 1,
+  "borderAlpha": 0.13,
+  "radius": 0,
+  "hardShadow": 0,
+  "shadow": false,
+  "text": "foreground",
+  "active": "accent",
+  "moduleStyle": "plain",
+  "spacing": 4,
+  "font": "Pixeloid Sans"
+}

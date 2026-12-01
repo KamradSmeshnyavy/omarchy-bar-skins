@@ -1,0 +1,58 @@
+{
+  "note": "AngelOS: as in angelOS — Start, heart workspaces and window buttons on the left, the song line in the middle, the tray, network, sound, battery and his clock on the right; pair with the angelos skin",
+  "note_ru": "AngelOS: как у angelOS — слева «Пуск», сердечки-столы и кнопки окон, посередине строка песни, справа трей, сеть, звук, батарея и его часы; в паре со скином angelos",
+  "position": "bottom",
+  "layout": {
+    "left": [
+      {
+        "id": "ang-start",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/AngModule.qml",
+        "kind": "start"
+      },
+      {
+        "id": "ang-workspaces",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/AngModule.qml",
+        "kind": "workspaces"
+      },
+      {
+        "id": "ang-tasks",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/AngModule.qml",
+        "kind": "tasks"
+      }
+    ],
+    "center": [
+      {
+        "id": "ang-lyrics",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/AngModule.qml",
+        "kind": "lyrics"
+      }
+    ],
+    "right": [
+      {
+        "id": "ang-tray",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/AngModule.qml",
+        "kind": "tray"
+      },
+      {
+        "id": "omarchy.network"
+      },
+      {
+        "id": "omarchy.audio"
+      },
+      {
+        "id": "omarchy.battery"
+      },
+      {
+        "id": "ang-clock",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/AngModule.qml",
+        "kind": "clock"
+      }
+    ]
+  }
+}
