@@ -48,15 +48,20 @@ Item {
     return p
   }
 
+  // settings приходят от бара уже после создания модуля — часть грузится по ключу kind + экран
+  readonly property string want: root.screenName !== "" && root.files[root.kind] ? root.kind + "@" + root.screenName : ""
+  onWantChanged: reloadTimer.restart()
+  Timer { id: reloadTimer; interval: 0; onTriggered: part.reload() }
   Loader {
     id: part
     anchors.centerIn: parent
-    active: root.screenName !== "" && !!root.files[root.kind]
-    Component.onCompleted: reload()
+    property string loaded: ""
     function reload() {
-      if (active) setSource(root.base + root.files[root.kind], root.props())
+      if (root.want === loaded) return
+      loaded = root.want
+      if (root.want === "") { source = ""; return }
+      setSource(root.base + root.files[root.kind], root.props())
     }
-    onActiveChanged: reload()
     onStatusChanged: if (status === Loader.Error) console.warn("bar: angelOS " + root.kind + " не загрузился (bash install.sh в omarchy-rices)")
   }
 }
