@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
+import Quickshell
+import Quickshell.Io
 import qs.Commons as Commons
 
 // Подложка бара по форме скина. Растянута на всё окно бара; `body` — видимая
@@ -260,6 +262,13 @@ Item {
 
   // texture: тайл бумаги / ткани поверх подложки, обрезанный по её скруглению.
   // Светлая подложка — сам файл, тёмная — <имя>-dark.png рядом (тёмные / светлые чернила).
+  FileView {
+    id: themeGen
+    path: Quickshell.env("HOME") + "/.local/state/omarchy/current/theme.generation"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+  }
   Item {
     id: textureLayer
     visible: frame.skin.texture !== "" && plate.visible && !frame.transparent && grainImage.status === Image.Ready
@@ -273,8 +282,11 @@ Item {
       id: grainImage
       anchors.fill: parent
       visible: false
+      // ?g=<поколение темы>: тайл из текущей темы (…/current/theme/…) лежит по одному пути — без этого QML
+      // показал бы прежний из кэша после смены темы (райс AngelOS: свой камень у каждого круга Ада)
       source: frame.skin.texture === "" ? ""
         : "file://" + (textureLayer.dark ? frame.skin.texture.replace(/\.png$/, "-dark.png") : frame.skin.texture)
+          + (frame.skin.texture.indexOf("/current/theme/") !== -1 ? "?g=" + String(themeGen.text()).trim() : "")
       fillMode: Image.Tile
       horizontalAlignment: Image.AlignLeft
       verticalAlignment: Image.AlignTop

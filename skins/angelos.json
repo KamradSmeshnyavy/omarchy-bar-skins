@@ -1,6 +1,6 @@
 {
-  "note": "AngelOS (port of angelOS by MixaDoDs, MIT): his Win98 taskbar — a 40 px strip along the bottom in the theme background at 84 % (his Theme.panel), a thin line in the text colour; the modules are his own bar parts (modules/AngModule.qml): Start, heart workspaces, window buttons, lyrics, tray, clock",
-  "note_ru": "AngelOS (порт angelOS by MixaDoDs, MIT): его таскбар Win98 — полоса 40 px внизу цветом фона темы на 84 % (его Theme.panel), тонкая линия цветом текста; модули — его части панели (modules/AngModule.qml): «Пуск», сердечки-столы, кнопки окон, лирика, трей, часы",
+  "note": "AngelOS (port of angelOS by MixaDoDs, MIT): his Win98 taskbar — a 40 px strip along the bottom in the theme background at 84 % (his Theme.panel), a thin line in the text colour; the modules are his own bar parts (modules/AngModule.qml): Start, heart workspaces, window buttons, lyrics, tray, clock; in Hell the plate is the circle's stone (his hell_texture shader, rendered into each hell theme as angelos-bar.png)",
+  "note_ru": "AngelOS (порт angelOS by MixaDoDs, MIT): его таскбар Win98 — полоса 40 px внизу цветом фона темы на 84 % (его Theme.panel), тонкая линия цветом текста; модули — его части панели (modules/AngModule.qml): «Пуск», сердечки-столы, кнопки окон, лирика, трей, часы; в аду подложка — камень круга (его шейдер hell_texture, отрисован в каждую тему круга как angelos-bar.png)",
   "shape": "full",
   "gap": 0,
   "margin": 0,
@@ -19,5 +19,7 @@
   "active": "accent",
   "moduleStyle": "plain",
   "spacing": 4,
-  "font": "Pixeloid Sans"
+  "font": "Pixeloid Sans",
+  "texture": "~/.local/state/omarchy/current/theme/angelos-bar.png",
+  "textureAlpha": 1.0
 }
