@@ -27,8 +27,10 @@ Item {
   Process {
     id: cava
     running: root.playing
-    command: ["bash", "-c", "exec cava -p <(printf '%s' \"$1\")", "omarchy-bar-cava",
-      ["[general]", "bars = " + root.cols, "framerate = 24", "[input]", "method = pipewire", "source = auto",
+    // source = auto у pipewire слушает не вывод (одни нули) — подставляется имя устройства вывода
+    command: ["bash", "-c", "src=$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | sed -n 's/.*node.name = \"\\(.*\\)\"/\\1/p' | head -1); " +
+      "exec cava -p <(printf '%s' \"${1//@SINK@/${src:-auto}}\")", "omarchy-bar-cava",
+      ["[general]", "bars = " + root.cols, "framerate = 24", "[input]", "method = pipewire", "source = @SINK@",
        "[output]", "method = raw", "raw_target = /dev/stdout", "data_format = ascii", "ascii_max_range = " + root.rows,
        "bar_delimiter = 59", "frame_delimiter = 10", ""].join("\n")]
     onRunningChanged: if (!running) root.levels = []
