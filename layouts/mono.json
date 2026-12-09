@@ -1,0 +1,114 @@
+{
+  "note": "Mono: as on his top panel — CPU graph, four ring gauges (CPU / RAM / disk / network) and a long light fill with the workspaces and the window title on the left; Omarchy menu, night light, the CatWalk cat, a two-line clock and the control-station sliders on the right, split by light inserts — pair with the mono skin",
+  "note_ru": "Mono: как его верхняя панель — слева график CPU, четыре кольца (CPU / RAM / диск / сеть) и длинная светлая заливка со столами и заголовком окна; справа меню Omarchy, ночник, кот CatWalk, часы в две строки и ползунки control station через светлые вставки — в паре со скином mono",
+  "position": "top",
+  "layout": {
+    "left": [
+      {
+        "id": "mono-spark",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "spark"
+      },
+      {
+        "id": "mono-sep1",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "sep"
+      },
+      {
+        "id": "mono-cpu",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "ring",
+        "metric": "cpu"
+      },
+      {
+        "id": "mono-ram",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "ring",
+        "metric": "ram"
+      },
+      {
+        "id": "mono-disk",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "ring",
+        "metric": "disk"
+      },
+      {
+        "id": "mono-net",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "ring",
+        "metric": "net"
+      },
+      {
+        "id": "mono-fill",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "fill",
+        "flex": true,
+        "width": 3000
+      }
+    ],
+    "center": [],
+    "right": [
+      {
+        "id": "mono-menu",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "icon"
+      },
+      {
+        "id": "mono-sep2",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "sep"
+      },
+      {
+        "id": "mono-night",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "night"
+      },
+      {
+        "id": "mono-cat",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "cat"
+      },
+      {
+        "id": "mono-clock",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "clock"
+      },
+      {
+        "id": "mono-sep3",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "sep"
+      },
+      {
+        "id": "omarchy.tray"
+      },
+      {
+        "id": "omarchy.network"
+      },
+      {
+        "id": "omarchy.audio"
+      },
+      {
+        "id": "omarchy.indicators"
+      },
+      {
+        "id": "mono-station",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/MonoModule.qml",
+        "kind": "station"
+      }
+    ]
+  }
+}

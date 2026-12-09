@@ -16,6 +16,8 @@ import "modules" as Mods
 //   handheld  — при наведении — перевёрнутая клетка цветом фона экрана 25 % (строка статуса консоли);
 //   fantasy   — при наведении — клетка цветом onAccent 25 % (строка редактора фэнтези-консоли);
 //   angelos   — при наведении — кнопка Win98 angelOS (его PxButton): контур, светлая фаска сверху-слева, тёмная снизу-справа;
+//   mono      — свой остров MonoIsland (тёмная плитка со стальными полосами сверху и снизу, на столе — серая), как у
+//               модулей Mono; при наведении светлее;
 //   room      — на полке Cozy Room ничего не подкладывается, при наведении — тёплый свет лампы 18 %;
 //   quest     — своё окно-диалог QuestWin под модулем (как у модулей Quest), при наведении рамка — золото курсора;
 //   yami      — квадратная ячейка, при наведении — текст 14 %;
@@ -45,7 +47,7 @@ Item {
 
   // ── поля и перекраска ──
   readonly property var pads: ({
-    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5], quest: [12, 12], room: [6, 6], handheld: [4, 4], fantasy: [4, 4], angelos: [5, 5],
+    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5], quest: [12, 12], room: [6, 6], handheld: [4, 4], fantasy: [4, 4], angelos: [5, 5], mono: [9, 9],
     yami: [6, 6], vitreus: [6, 6], glyph: [6, 6], dotmatrix: [6, 6]
   })
   readonly property real padStart: !pads[rice] ? 0 : separators ? pads[rice][0] : 8
@@ -72,6 +74,14 @@ Item {
     }
     readonly property real thick: Math.min(28, dress.across - 10)
     readonly property rect r: dress.vertical ? dress.box(dress.along - 6, thick) : Qt.rect(2, (dress.height - thick) / 2 - 1, dress.width - 6, thick)
+  }
+  // Mono: остров во всю длину слота, кроме 0 px по краям — острова стоят через spacing скина
+  Mods.MonoIsland {
+    visible: dress.rice === "mono"
+    anchors.fill: parent
+    look: dress.separators ? "dark" : "glass"
+    base: dress.bg
+    hovered: dress.hot
   }
   Mods.BruteTile {
     visible: dress.rice === "bruteon"

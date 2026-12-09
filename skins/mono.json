@@ -1,0 +1,22 @@
+{
+  "note": "Mono (after agridyne/dotfiles-dt, KDE Plasma + Panel Colorizer — look from his screenshot, own code): no bar background — every module is its own island (MonoIsland: dark tile with steel-blue 3 px lines above and below), light inserts between groups and a long light fill in the middle, 36 px, JetBrains Mono",
+  "note_ru": "Mono (по мотивам agridyne/dotfiles-dt, KDE Plasma + Panel Colorizer — облик с его скриншота, код свой): без фона бара — каждый модуль свой остров (MonoIsland: тёмная плитка со стальными синими полосами 3 px сверху и снизу), между группами светлые вставки, посередине длинная светлая заливка, 36 px, JetBrains Mono",
+  "shape": "floating",
+  "gap": 4,
+  "margin": 8,
+  "radius": 0,
+  "height": 36,
+  "padding": 0,
+  "background": "background",
+  "backgroundAlpha": 0,
+  "border": "foreground",
+  "borderWidth": 0,
+  "borderAlpha": 0,
+  "hardShadow": 0,
+  "shadow": false,
+  "text": "foreground",
+  "active": "foreground",
+  "moduleStyle": "plain",
+  "spacing": 6,
+  "font": "JetBrainsMono Nerd Font"
+}
