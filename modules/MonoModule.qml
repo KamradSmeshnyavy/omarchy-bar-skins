@@ -1,69 +1,57 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Commons as Commons
 
-// Модули бара Mono (по мотивам agridyne/dotfiles-dt — KDE Plasma; у него нет лицензии и кода, всё своё) —
-// kamradsmeshnyavy.bar. Каждый модуль — свой остров (MonoIsland): тёмная плитка со стальными полосами сверху и снизу,
-// между группами — светлые вставки, середина бара — длинная светлая заливка. settings.kind:
-//   spark   — график загрузки CPU тонкими белыми столбиками (его System Monitor «Line/Bar chart»), клик — btop;
-//   ring    — кольцо-датчик, settings.metric: cpu | ram | disk | net (в центре «2%» / «1 MiB»), клик — btop;
-//   sep     — светлая вставка-разделитель;
-//   fill    — длинная светлая заливка ("flex": true): у него пустая, здесь в ней столы тёмными метками (клик — стол,
-//             колесо — соседний) и заголовок окна посередине; settings.workspaces: false — пустая, как у него;
-//   icon    — значок settings.glyph, клик — settings.command (по умолчанию — меню Omarchy);
-//   night   — луна: ночник (omarchy-toggle-nightlight), включённый — белый;
-//   cat     — кот CatWalk: спит клубком с «z z», когда CPU < 15 %, идёт при средней загрузке, бежит при высокой;
-//   clock   — часы в две строки «11:27 PM / 2026.05.17» (settings.h24: true — 24 часа), клик — дашборд;
-//   station — ползунки (KDE control station): клик — Super+M, правый — меню выключения.
-// settings.look: dark (по умолчанию) | light | glass — вид острова (MonoIsland).
+// Модули бара Mono (по мотивам agridyne/dotfiles-dt — KDE Plasma + Panel Colorizer; облик — с его видео на r/unixporn,
+// кода у него нет, всё своё) — kamradsmeshnyavy.bar. Бар прозрачный, модули — тёмные пилюли #1e1e20 высотой 22 px со
+// скруглением 5 (его «Widget Islands»), без рамок. settings.kind:
+//   spark   — график загрузки CPU тонкими белыми столбиками с чертой снизу (его System Monitor), клик — btop;
+//   rings   — четыре кольца в одной пилюле: CPU, RAM, диск — «20%», сеть — «0 B» (байт в секунду); клик — btop;
+//   status  — луна (ночник, клик — переключить), спящий кот CatWalk с «z» (бежит, когда CPU нагружен) и часы
+//             в две строки «7:08 PM / 2026.05.17» (settings.h24: true — 24 часа; клик по часам — дашборд);
+//   station — ползунки KDE control station: клик — его панель (Super+M), правый — меню выключения.
 Item {
   id: root
   property var bar: null
   property string moduleName: ""
   property var settings: ({})
-  readonly property int across: bar && bar.barSize ? bar.barSize : 36
-  readonly property string kind: String(settings && settings.kind || "clock")
-  readonly property string metric: String(settings && settings.metric || "cpu")
-  readonly property string look: String(settings && settings.look || (kind === "sep" || kind === "fill" ? "light" : "dark"))
-  readonly property color bg: Commons.Color.background
-  readonly property color ink: look === "light" ? "#1e1e20" : "#f4f4f5"
+  readonly property int across: bar && bar.barSize ? bar.barSize : 30
+  readonly property string kind: String(settings && settings.kind || "status")
+  readonly property color ink: "#f2f2f3"
   readonly property string font: "JetBrainsMono Nerd Font"
   readonly property bool tooltipHovered: hov.hovered
+  readonly property real pillH: Math.min(22, across - 4)
 
-  readonly property real tileH: across - 8
   implicitHeight: across
-  implicitWidth: kind === "sep" ? 10
-    : kind === "spark" ? 64
-    : kind === "ring" ? tileH + 10
-    : kind === "fill" ? Number(settings && settings.width || 900)
-    : kind === "cat" ? 52
-    : kind === "clock" ? clockCol.implicitWidth + 22
-    : tileH + 14
+  implicitWidth: kind === "spark" ? 38
+    : kind === "rings" ? ringRow.implicitWidth + 12
+    : kind === "status" ? statusRow.implicitWidth + 20
+    : pillH + 8
 
   function run(a) { Quickshell.execDetached(a) }
 
-  MonoIsland {
-    id: island
-    anchors.fill: parent
-    look: root.look
-    base: root.bg
-    hovered: hov.hovered && root.kind !== "fill" && root.kind !== "sep"
+  Rectangle {
+    id: pill
+    anchors.verticalCenter: parent.verticalCenter
+    width: parent.width; height: root.pillH; radius: 5
+    color: hov.hovered ? Qt.rgba(0.17, 0.17, 0.18, 0.92) : Qt.rgba(0.115, 0.115, 0.122, 0.88)
+    Behavior on color { ColorAnimation { duration: 120 } }
   }
-  HoverHandler { id: hov; cursorShape: root.kind === "sep" ? Qt.ArrowCursor : Qt.PointingHandCursor }
+  HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
   onTooltipHoveredChanged: {
-    if (!bar || ["ring", "spark", "cat"].indexOf(kind) === -1) return
+    if (!bar || kind === "station") return
     if (tooltipHovered) bar.showTooltip(root, tip())
     else bar.hideTooltip(root)
   }
   function tip() {
-    if (kind === "ring" && metric === "net") return "NET ↓ " + human(netDown) + "/s  ↑ " + human(netUp) + "/s"
-    if (kind === "ring") return metric.toUpperCase() + " " + Math.round(value() * 100) + "%"
-    return "CPU " + Math.round(cpu * 100) + "%"
+    if (kind === "rings") return "CPU " + pct(cpu) + "  ·  RAM " + pct(ram) + "  ·  DISK " + pct(disk) + "  ·  NET ↓ " + human(netDown) + "/s ↑ " + human(netUp) + "/s"
+    if (kind === "status") return Qt.formatDate(now, "dddd, d MMMM yyyy")
+    return "CPU " + pct(cpu)
   }
+  function pct(v) { return Math.round(v * 100) + "%" }
 
-  // ── данные: CPU (+ история), RAM, диск, сеть — одним процессом раз в 2 с, только то, что нужно модулю ──
+  // ── данные: CPU (+ история), RAM, диск, сеть — раз в 2 с ──
   property real cpu: 0
   property var cpuHist: []
   property real ram: 0
@@ -72,7 +60,7 @@ Item {
   property real netUp: 0
   property var prev: null
   property var prevNet: null
-  readonly property bool wantsData: kind === "spark" || kind === "ring" || kind === "cat"
+  readonly property bool wantsData: kind === "spark" || kind === "rings" || kind === "status"
   Process {
     id: probe
     command: ["bash", "-c",
@@ -91,7 +79,7 @@ Item {
               root.cpu = Math.max(0, Math.min(1, 1 - (idle - root.prev.idle) / (total - root.prev.total)))
             root.prev = { total: total, idle: idle }
             var h = root.cpuHist.concat([root.cpu])
-            root.cpuHist = h.length > 24 ? h.slice(h.length - 24) : h
+            root.cpuHist = h.length > 14 ? h.slice(h.length - 14) : h
           } else if (f[0] === "mem" && Number(f[1]) > 0) {
             root.ram = 1 - Number(f[2]) / Number(f[1])
           } else if (f[0] === "disk" && Number(f[2]) > 0) {
@@ -108,204 +96,189 @@ Item {
         }
         if (root.tooltipHovered && root.bar) root.bar.showTooltip(root, root.tip())
         spark.requestPaint()
-        ring.requestPaint()
+        root.repaintRings()
       }
     }
   }
   Timer { interval: 2000; repeat: true; running: root.wantsData; triggeredOnStart: true; onTriggered: if (!probe.running) probe.running = true }
+  signal repaintRings()
 
-  function value() {
-    return metric === "ram" ? ram : metric === "disk" ? disk
-      : metric === "net" ? Math.min(1, (netDown + netUp) / (12 * 1048576)) : cpu
-  }
   function human(b) {
     return b >= 1048576 ? (b / 1048576).toFixed(b >= 10485760 ? 0 : 1) + " MiB"
       : b >= 1024 ? Math.round(b / 1024) + " KiB" : Math.round(b) + " B"
   }
 
-  // ── spark: столбики истории CPU ──
+  // ── spark ──
   Canvas {
     id: spark
     visible: root.kind === "spark"
-    x: 6; y: island.innerY + 3
-    width: parent.width - 12; height: island.innerH - 6
+    x: 6; y: pill.y + 3
+    width: parent.width - 12; height: pill.height - 6
     onPaint: {
       var c = getContext("2d")
       c.reset()
       if (!visible) return
       c.fillStyle = root.ink
-      var n = 24, w = width / n
+      var n = 14, w = width / n
       for (var i = 0; i < root.cpuHist.length; i++) {
-        var v = Math.max(0.04, root.cpuHist[i]), hh = Math.round(v * height)
-        c.fillRect(Math.round((n - root.cpuHist.length + i) * w), height - hh, Math.max(1, Math.round(w * 0.45)), hh)
+        var hh = Math.max(1, Math.round(Math.max(0.03, root.cpuHist[i]) * (height - 1)))
+        c.fillRect(Math.round((n - root.cpuHist.length + i) * w), height - 1 - hh, 1, hh)
       }
       c.fillRect(0, height - 1, width, 1)
     }
   }
 
-  // ── ring: тёмный круг, дорожка и белая дуга от низа по часовой, значение в центре ──
-  Canvas {
-    id: ring
-    visible: root.kind === "ring"
-    anchors.centerIn: parent
-    width: island.innerH - 2; height: width
-    onPaint: {
-      var c = getContext("2d")
-      c.reset()
-      if (!visible) return
-      var r = width / 2, lw = Math.max(2, Math.round(width * 0.11))
-      c.fillStyle = Qt.darker(root.bg, 2.2)
-      c.beginPath(); c.arc(r, r, r, 0, 2 * Math.PI); c.fill()
-      c.lineWidth = lw
-      c.strokeStyle = Qt.lighter(root.bg, 1.5)
-      c.beginPath(); c.arc(r, r, r - lw, 0, 2 * Math.PI); c.stroke()
-      var v = Math.max(0.03, root.value())
-      c.strokeStyle = "#ffffff"
-      c.lineCap = "round"
-      c.beginPath(); c.arc(r, r, r - lw, Math.PI / 2, Math.PI / 2 + v * 2 * Math.PI); c.stroke()
-    }
-  }
-  Text {
-    visible: root.kind === "ring"
-    anchors.centerIn: parent
-    text: root.metric === "net" ? root.human(root.netDown + root.netUp).replace(" ", " ") : Math.round(root.value() * 100) + "%"
-    color: root.ink
-    font.family: root.font; font.pixelSize: root.metric === "net" ? 7 : 9
-  }
-
-  // ── fill: метки столов и заголовок окна на светлой заливке ──
-  readonly property bool showWs: kind === "fill" && settings.workspaces !== false
-  Row {
-    id: wsRow
-    visible: root.showWs
-    x: 10; y: island.innerY; height: island.innerH
-    spacing: 5
-    Repeater {
-      model: root.showWs ? Hyprland.workspaces.values.filter(function(w) { return w.id > 0 }).sort(function(a, b) { return a.id - b.id }) : []
-      Item {
-        id: ws
-        required property var modelData
-        readonly property bool current: !!Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === modelData.id
-        width: current ? 26 : 10; height: wsRow.height
-        Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-        Rectangle {
-          anchors.centerIn: parent
-          width: parent.width; height: ws.current ? 10 : 8; radius: 1
-          color: ws.current ? "#1e1e20" : wsHov.hovered ? "#58585a" : "#7c7c7e"
-        }
-        HoverHandler { id: wsHov; cursorShape: Qt.PointingHandCursor }
-        function triggerPress(button) { root.run(["hyprctl", "eval", "hl.dispatch(hl.dsp.focus({ workspace = '" + ws.modelData.id + "' }))"]) }
-        property BarClick click: BarClick { bar: root.bar; target: ws }
+  // ── rings: тёмный круг, тонкая дорожка, толстая белая дуга от низа, подпись в центре ──
+  component Ring: Item {
+    id: rg
+    property real value: 0
+    property string label: ""
+    width: root.pillH - 1; height: width
+    Canvas {
+      id: cv
+      anchors.fill: parent
+      onPaint: {
+        var c = getContext("2d")
+        c.reset()
+        var r = width / 2, lw = Math.max(2, Math.round(width * 0.14))
+        c.fillStyle = "#0e0e0f"
+        c.beginPath(); c.arc(r, r, r, 0, 2 * Math.PI); c.fill()
+        c.lineWidth = 1
+        c.strokeStyle = "#3a3a3c"
+        c.beginPath(); c.arc(r, r, r - lw / 2 - 0.5, 0, 2 * Math.PI); c.stroke()
+        c.lineWidth = lw
+        c.lineCap = "round"
+        c.strokeStyle = "#ffffff"
+        var v = Math.max(0.02, Math.min(1, rg.value))
+        c.beginPath(); c.arc(r, r, r - lw / 2 - 0.5, Math.PI / 2, Math.PI / 2 + v * 2 * Math.PI); c.stroke()
       }
     }
+    Connections { target: root; function onRepaintRings() { cv.requestPaint() } }
+    Text {
+      anchors.centerIn: parent
+      text: rg.label
+      color: root.ink; font.family: root.font; font.pixelSize: 7
+    }
   }
-  WheelHandler {
-    enabled: root.showWs
-    onWheel: function(e) { root.run(["hyprctl", "eval", "hl.dispatch(hl.dsp.focus({ workspace = '" + (e.angleDelta.y > 0 ? "e-1" : "e+1") + "' }))"]) }
-  }
-  Text {
-    visible: root.showWs && width > 40
-    x: Math.max(wsRow.x + wsRow.width + 16, (parent.width - width) / 2)
-    width: Math.min(implicitWidth, parent.width - wsRow.width - 40)
-    anchors.verticalCenter: parent.verticalCenter
-    elide: Text.ElideRight
-    text: Hyprland.activeToplevel ? String(Hyprland.activeToplevel.title || "") : ""
-    color: "#2a2a2c"
-    font.family: root.font; font.pixelSize: 11
+  Row {
+    id: ringRow
+    visible: root.kind === "rings"
+    anchors.centerIn: parent
+    spacing: 4
+    Ring { value: root.cpu; label: root.pct(root.cpu) }
+    Ring { value: root.disk; label: root.pct(root.disk) }
+    Ring { value: root.ram; label: root.pct(root.ram) }
+    Ring { value: Math.min(1, (root.netDown + root.netUp) / (8 * 1048576)); label: root.human(root.netDown + root.netUp).replace("i", "").replace(" KB", "K").replace(" MB", "M") }
   }
 
-  // ── значки: icon / night / station ──
+  // ── status: луна · кот · часы ──
   property bool nightOn: false
   Process {
     id: nightProbe
     command: ["sh", "-c", "pgrep -x hyprsunset >/dev/null && echo on || echo off"]
     stdout: StdioCollector { onStreamFinished: root.nightOn = text.trim() === "on" }
   }
-  Timer { interval: 5000; repeat: true; running: root.kind === "night"; triggeredOnStart: true; onTriggered: if (!nightProbe.running) nightProbe.running = true }
-  Text {
-    visible: ["icon", "night", "station"].indexOf(root.kind) !== -1
-    anchors.centerIn: parent
-    text: root.kind === "night" ? String.fromCodePoint(0xf0594) : root.kind === "station" ? String.fromCodePoint(0xf1de) : String(root.settings.glyph || String.fromCodePoint(0xf08c7))
-    color: root.kind === "night" && !root.nightOn ? Qt.rgba(1, 1, 1, 0.55) : root.ink
-    font.family: root.font; font.pixelSize: 17
-  }
+  Timer { interval: 5000; repeat: true; running: root.kind === "status"; triggeredOnStart: true; onTriggered: if (!nightProbe.running) nightProbe.running = true }
+  property date now: new Date()
+  Timer { interval: 1000; repeat: true; running: root.kind === "status"; triggeredOnStart: true; onTriggered: root.now = new Date() }
 
-  // ── кот CatWalk: свои пиксельные кадры (сон, шаг, бег) ──
-  readonly property var catSleep: [
-    "             z  ",
-    "  #   #    z    ",
-    "  #####         ",
-    " ## # ######    ",
-    " ############## ",
-    "  ############ #",
-    "   ########### #",
-    "     ######### #"]
-  readonly property var catRun: [
-    ["            #   ", "#          ###  ", " #   ########   ", "  ###########   ", "  ##########    ", "  ## #   # ##   ", " #   #   #   #  ", "                "],
-    ["           #    ", " #        ###   ", "  # #########   ", "  ###########   ", "  ##########    ", "   # ## ## #    ", "   #  # #  #    ", "                "],
-    ["            #   ", "  #        ###  ", "   #########    ", "  ###########   ", "  ##########    ", "   ## # # ##    ", "    ##   ##     ", "                "],
-    ["           #    ", " #        ###   ", "  # #########   ", "  ###########   ", "  ##########    ", "  # ##   ## #   ", " #    # #    #  ", "                "]]
+  // кот CatWalk: спит клубком и пускает «z»; при нагрузке — бежит (те же кадры, что у RunCat)
+  readonly property bool catAsleep: cpu < 0.3
   property int catFrame: 0
-  property int zTick: 0
-  readonly property bool catAsleep: cpu < 0.15
+  property real zPhase: 0
   Timer {
-    // сон — «z» мигают раз в секунду; шаг — 220 мс; бег — до 60 мс
-    interval: root.catAsleep ? 1000 : Math.round(260 - 200 * Math.min(1, root.cpu))
+    interval: root.catAsleep ? 120 : Math.round(220 - 160 * Math.min(1, root.cpu))
     repeat: true
-    running: root.kind === "cat" && root.visible
-    onTriggered: { root.catFrame = (root.catFrame + 1) % 4; root.zTick++; cat.requestPaint() }
+    running: root.kind === "status" && root.visible
+    onTriggered: { if (root.catAsleep) root.zPhase = (root.zPhase + 0.04) % 1; else root.catFrame = (root.catFrame + 1) % 4; cat.requestPaint() }
   }
-  Canvas {
-    id: cat
-    visible: root.kind === "cat"
-    anchors.centerIn: parent
-    width: 16 * 2; height: 8 * 2
-    onPaint: {
-      var c = getContext("2d")
-      c.reset()
-      if (!visible) return
-      var rows = root.catAsleep ? root.catSleep : root.catRun[root.catFrame]
-      c.fillStyle = root.ink
-      for (var y = 0; y < rows.length; y++)
-        for (var x = 0; x < rows[y].length; x++) {
-          var ch = rows[y].charAt(x)
-          if (ch === "#" || (ch === "z" && (root.zTick + y) % 2 === 0)) c.fillRect(x * 2, y * 2, 2, 2)
-        }
-    }
-  }
+  readonly property var catRun: [
+    ["            #   ", "#          ###  ", " #   ########   ", "  ###########   ", "  ##########    ", "  ## #   # ##   ", " #   #   #   #  "],
+    ["           #    ", " #        ###   ", "  # #########   ", "  ###########   ", "  ##########    ", "   # ## ## #    ", "   #  # #  #    "],
+    ["            #   ", "  #        ###  ", "   #########    ", "  ###########   ", "  ##########    ", "   ## # # ##    ", "    ##   ##     "],
+    ["           #    ", " #        ###   ", "  # #########   ", "  ###########   ", "  ##########    ", "  # ##   ## #   ", " #    # #    #  "]]
   onCatAsleepChanged: cat.requestPaint()
 
-  // ── часы в две строки ──
-  property date now: new Date()
-  Timer { interval: 1000; repeat: true; running: root.kind === "clock"; triggeredOnStart: true; onTriggered: root.now = new Date() }
-  Column {
-    id: clockCol
-    visible: root.kind === "clock"
+  Row {
+    id: statusRow
+    visible: root.kind === "status"
     anchors.centerIn: parent
-    spacing: -2
+    spacing: 12
     Text {
-      anchors.horizontalCenter: parent.horizontalCenter
-      text: root.settings.h24 === true ? Qt.formatTime(root.now, "HH:mm") : Qt.formatTime(root.now, "hh:mm AP")
-      color: root.ink; font.family: root.font; font.pixelSize: 12
+      id: moon
+      anchors.verticalCenter: parent.verticalCenter
+      text: String.fromCodePoint(0xf0f65)
+      color: root.nightOn ? root.ink : Qt.rgba(0.95, 0.95, 0.95, 0.85)
+      font.family: root.font; font.pixelSize: 14
     }
-    Text {
-      anchors.horizontalCenter: parent.horizontalCenter
-      text: Qt.formatDate(root.now, "yyyy.MM.dd")
-      color: root.ink; font.family: root.font; font.pixelSize: 9
+    Canvas {
+      id: cat
+      anchors.verticalCenter: parent.verticalCenter
+      width: 30; height: 18
+      onPaint: {
+        var c = getContext("2d")
+        c.reset()
+        c.fillStyle = "#d8d8da"
+        if (root.catAsleep) {
+          // клубок: тело, голова с ухом слева, хвост обвивает снизу
+          c.beginPath(); c.ellipse(4, 8, 24, 10); c.fill()
+          c.beginPath(); c.ellipse(1, 9, 10, 8); c.fill()
+          c.beginPath(); c.moveTo(2, 10); c.lineTo(3.5, 5.5); c.lineTo(6, 9); c.closePath(); c.fill()
+          c.fillStyle = "#1e1e20"
+          c.fillRect(4, 13, 3, 1)
+          // «z» поднимаются и тают
+          c.font = "bold 6px sans-serif"
+          for (var k = 0; k < 2; k++) {
+            var t = (root.zPhase + k * 0.5) % 1
+            c.fillStyle = Qt.rgba(0.85, 0.85, 0.86, 1 - t)
+            c.fillText("z", 14 + k * 5 + t * 3, 7 - t * 6)
+          }
+        } else {
+          var rows = root.catRun[root.catFrame]
+          for (var y = 0; y < rows.length; y++)
+            for (var x = 0; x < rows[y].length; x++)
+              if (rows[y].charAt(x) === "#") c.fillRect(x * 1.8, 3 + y * 1.8, 1.8, 1.8)
+        }
+      }
+      MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.run(["omarchy-launch-or-focus-tui", "btop"]) }
     }
+    Column {
+      id: clockCol
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: -3
+      Text {
+        anchors.right: parent.right
+        text: root.settings.h24 === true ? Qt.formatTime(root.now, "HH:mm") : Qt.formatTime(root.now, "h:mm AP")
+        color: root.ink; font.family: root.font; font.pixelSize: 10
+      }
+      Text {
+        anchors.right: parent.right
+        text: Qt.formatDate(root.now, "yyyy.MM.dd")
+        color: root.ink; font.family: root.font; font.pixelSize: 8
+      }
+    }
+  }
+
+  Text {
+    visible: root.kind === "station"
+    anchors.centerIn: parent
+    text: String.fromCodePoint(0xf1de)
+    color: root.ink
+    font.family: root.font; font.pixelSize: 14
   }
 
   function triggerPress(button) {
     var right = button === Qt.RightButton
-    if (kind === "spark" || kind === "ring" || kind === "cat") run(["omarchy-launch-or-focus-tui", "btop"])
-    else if (kind === "night") { run(["omarchy-toggle-nightlight"]); nightTimer.restart() }
-    else if (kind === "clock") run(["omarchy-shell", "widgets", "toggleDashboard"])
+    if (kind === "spark" || kind === "rings") run(["omarchy-launch-or-focus-tui", "btop"])
     else if (kind === "station") run(["omarchy-shell", "widgets", right ? "togglePower" : "toggleSettings"])
-    else if (kind === "icon") {
-      var cmd = settings && settings.command
-      run(cmd ? ["sh", "-c", String(cmd)] : ["omarchy-menu"])
+    else if (kind === "status") {
+      if (statusLast.x < moon.mapToItem(root, moon.width + 6, 0).x) { run(["omarchy-toggle-nightlight"]); nightTimer.restart() }
+      else run(["omarchy-shell", "widgets", "toggleDashboard"])
     }
   }
+  // где нажали внутри status (луна — ночник, остальное — дашборд)
+  property point statusLast: Qt.point(0, 0)
+  HoverHandler { onPointChanged: root.statusLast = point.position }
   Timer { id: nightTimer; interval: 600; onTriggered: if (!nightProbe.running) nightProbe.running = true }
-  property BarClick click: BarClick { bar: root.bar; target: root.kind === "sep" || root.kind === "fill" ? null : root }
+  property BarClick click: BarClick { bar: root.bar; target: root }
 }
