@@ -187,10 +187,10 @@ Item {
   property int catFrame: 0
   property real zPhase: 0
   Timer {
-    interval: root.catAsleep ? 120 : Math.round(220 - 160 * Math.min(1, root.cpu))
+    interval: root.catAsleep ? 250 : Math.round(220 - 160 * Math.min(1, root.cpu))
     repeat: true
     running: root.kind === "status" && root.visible
-    onTriggered: { if (root.catAsleep) root.zPhase = (root.zPhase + 0.04) % 1; else root.catFrame = (root.catFrame + 1) % 4; cat.requestPaint() }
+    onTriggered: { if (root.catAsleep) root.zPhase = (root.zPhase + 0.08) % 1; else root.catFrame = (root.catFrame + 1) % 4; cat.requestPaint() }
   }
   readonly property var catRun: [
     ["            #   ", "#          ###  ", " #   ########   ", "  ###########   ", "  ##########    ", "  ## #   # ##   ", " #   #   #   #  "],
