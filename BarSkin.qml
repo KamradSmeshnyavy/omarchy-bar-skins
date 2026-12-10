@@ -163,6 +163,8 @@ QtObject {
   readonly property bool bevel: value("bevel") === true
   readonly property bool liquid: value("liquid") === true
   readonly property bool vitreus: value("vitreus") === true
+  // bareCenter: под центральной секцией острова нет — модуль рисует себя сам (Bruteon: его «динамический остров»)
+  readonly property bool bareCenter: value("bareCenter") === true
 
   function radiusFor(h, s) {
     if (s === undefined) s = shape

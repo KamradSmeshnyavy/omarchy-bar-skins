@@ -39,17 +39,9 @@ Item {
   // Mirrors the on-disk `bar-off` flag so the user can hide the bar without
   // killing the entire shell. Hidden panels stay mapped but park off-screen
   // without an exclusion zone; updated by the FileView watcher further down.
-  // флаг bar-off (omarchy-toggle-bar) или уступка райсу: у Bruteon свой бар целиком (его Bar.qml: остров и микшер
-  // разворачиваются вниз из окна бара) — его поднимает хост kamradsmeshnyavy.widgets, наш паркуется за краем
+  // флаг bar-off (omarchy-toggle-bar)
   property bool barOff: false
-  readonly property bool barHidden: barOff || yieldToRice
-  readonly property bool yieldToRice: riceLook.rice === "bruteon" && bruteBarProbe.loaded
-  FileView {
-    id: bruteBarProbe
-    path: Quickshell.env("HOME") + "/.local/share/omarchy-bruteon/shell/bar/Bar.qml"
-    printErrors: false
-    blockLoading: false
-  }
+  readonly property bool barHidden: barOff
   property string home: Quickshell.env("HOME")
   property string stateHome: home + "/.local/state"
   property string omarchyConfigDir: home + "/.config/omarchy"
@@ -2647,7 +2639,7 @@ Item {
           target: centerAnchorModule
           vertical: false
           transparent: root.transparent
-          visible: root.skin.islandShape(shape) && spanEnd - spanStart > 0
+          visible: !root.skin.bareCenter && root.skin.islandShape(shape) && spanEnd - spanStart > 0
           spanStart: centerRoot.hasAnchor
             ? (hBefore.width > 0 ? hBefore.x : centerAnchorModule.x)
             : hPlain.x

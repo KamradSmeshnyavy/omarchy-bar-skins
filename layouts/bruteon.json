@@ -1,6 +1,6 @@
 {
-  "note": "Bruteon: the power tile, workspaces with their own icons and the green Tasks button on the left; the dashboard tile and the song in the middle; sound / Bluetooth / Wi-Fi, the lavender clock and the pink bell on the right — pair with the bruteon skin",
-  "note_ru": "Bruteon: слева плитка питания, столы со своими значками и зелёная кнопка Tasks; посередине плитка дашборда и песня; справа звук / Bluetooth / Wi-Fi, лавандовые часы и розовый колокольчик — в паре со скином bruteon",
+  "note": "Bruteon on his own shell code: the power key, his workspaces and the green Tasks key on the left; his dynamic island in the middle; tray / sound / Bluetooth / Wi-Fi, the clock and the pink bell on the right — pair with the bruteon skin",
+  "note_ru": "Bruteon на его коде оболочки: слева клавиша питания, его столы и зелёная клавиша Tasks; посередине его «динамический остров»; справа трей / звук / Bluetooth / Wi-Fi, часы и розовый колокольчик — в паре со скином bruteon",
   "position": "top",
   "layout": {
     "left": [
@@ -25,10 +25,10 @@
     ],
     "center": [
       {
-        "id": "brute-media",
+        "id": "brute-island",
         "type": "qml",
         "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/BruteModule.qml",
-        "kind": "media"
+        "kind": "island"
       }
     ],
     "right": [
