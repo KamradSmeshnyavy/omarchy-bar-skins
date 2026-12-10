@@ -235,6 +235,20 @@ QtObject {
       var m = lines[i].match(/^\s*([A-Za-z0-9_]+)\s*=\s*["'](#[0-9A-Fa-f]{6})["']/)
       if (m) out[m[1]] = m[2]
     }
+    // Скин bruteon у темы не Bruteon (нет ключей bruteon_*): те же роли, что у его Theme.qml в режиме exact
+    // (omarchy-themes/themed/bruteon.json.tpl) — остров цветом фона темы, текст — её текстом, контур и жёсткая тень —
+    // почти чёрная обводка, как у него (тёмная тема: самый тёмный фон темы к чёрному), у светлой темы — цвет текста.
+    if (!out.bruteon_base && out.background) {
+      var light = /^\s*mode\s*=\s*["']light["']/m.test(String(text || ""))
+      var deep = out.darker_background || out.dark_background || out.background
+      var edge = light ? (out.foreground || "#161110") : Qt.darker(deep, 1.8).toString()
+      out.bruteon_base = out.background
+      out.bruteon_panel = out.background
+      out.bruteon_container = out.dark_background || out.background
+      out.bruteon_ink = out.foreground || "#e0e0e0"
+      out.bruteon_line = edge
+      out.bruteon_shadow = edge
+    }
     palette = out
   }
 
