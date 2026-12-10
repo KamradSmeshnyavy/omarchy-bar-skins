@@ -39,7 +39,17 @@ Item {
   // Mirrors the on-disk `bar-off` flag so the user can hide the bar without
   // killing the entire shell. Hidden panels stay mapped but park off-screen
   // without an exclusion zone; updated by the FileView watcher further down.
-  property bool barHidden: false
+  // флаг bar-off (omarchy-toggle-bar) или уступка райсу: у Bruteon свой бар целиком (его Bar.qml: остров и микшер
+  // разворачиваются вниз из окна бара) — его поднимает хост kamradsmeshnyavy.widgets, наш паркуется за краем
+  property bool barOff: false
+  readonly property bool barHidden: barOff || yieldToRice
+  readonly property bool yieldToRice: riceLook.rice === "bruteon" && bruteBarProbe.loaded
+  FileView {
+    id: bruteBarProbe
+    path: Quickshell.env("HOME") + "/.local/share/omarchy-bruteon/shell/bar/Bar.qml"
+    printErrors: false
+    blockLoading: false
+  }
   property string home: Quickshell.env("HOME")
   property string stateHome: home + "/.local/state"
   property string omarchyConfigDir: home + "/.config/omarchy"
@@ -1844,7 +1854,7 @@ Item {
     id: barHiddenProbe
     running: true
     command: ["bash", "-c", "[[ -f $HOME/.local/state/omarchy/toggles/bar-off ]] && echo yes || echo no"]
-    stdout: SplitParser { onRead: function(line) { root.barHidden = String(line).trim() === "yes" } }
+    stdout: SplitParser { onRead: function(line) { root.barOff = String(line).trim() === "yes" } }
   }
   FileView {
     path: root.home + "/.local/state/omarchy/toggles"
