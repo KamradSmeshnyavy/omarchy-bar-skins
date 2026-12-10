@@ -51,7 +51,8 @@ Item {
   }
   function pct(v) { return Math.round(v * 100) + "%" }
 
-  // ── данные: CPU (+ история), RAM, диск, сеть — раз в 2 с ──
+  // ── данные: CPU (+ история), RAM, сеть — раз в 2 с чтением /proc без запуска процессов; диск — раз в минуту ──
+  // (раньше каждый из трёх модулей запускал bash с awk/sed/df каждые 2 с — ~9 процессов в секунду)
   property real cpu: 0
   property var cpuHist: []
   property real ram: 0
@@ -61,46 +62,68 @@ Item {
   property var prev: null
   property var prevNet: null
   readonly property bool wantsData: kind === "spark" || kind === "rings" || kind === "status"
+  readonly property bool wantsAll: kind === "rings"
+  FileView {
+    id: statFile; path: "/proc/stat"; printErrors: false; blockLoading: true
+    onLoaded: {
+      var f = text().split("\n", 1)[0].trim().split(/\s+/)
+      var total = 0
+      for (var i = 1; i <= 8 && i < f.length; i++) total += Number(f[i])
+      var idle = Number(f[4]) + Number(f[5])
+      if (root.prev && total > root.prev.total)
+        root.cpu = Math.max(0, Math.min(1, 1 - (idle - root.prev.idle) / (total - root.prev.total)))
+      root.prev = { total: total, idle: idle }
+      if (root.kind === "spark") {
+        var h = root.cpuHist.concat([root.cpu])
+        root.cpuHist = h.length > 14 ? h.slice(h.length - 14) : h
+      }
+    }
+  }
+  FileView {
+    id: memFile; path: "/proc/meminfo"; printErrors: false; blockLoading: true
+    onLoaded: {
+      var t = text(), tot = /MemTotal:\s+(\d+)/.exec(t), av = /MemAvailable:\s+(\d+)/.exec(t)
+      if (tot && av && Number(tot[1]) > 0) root.ram = 1 - Number(av[1]) / Number(tot[1])
+    }
+  }
+  FileView {
+    id: netFile; path: "/proc/net/dev"; printErrors: false; blockLoading: true
+    onLoaded: {
+      var rx = 0, tx = 0, now = Date.now()
+      text().split("\n").slice(2).forEach(function(l) {
+        var m = l.trim().split(/[:\s]+/)
+        if (m.length > 9 && m[0] !== "lo") { rx += Number(m[1]); tx += Number(m[9]) }
+      })
+      if (root.prevNet && now > root.prevNet.t) {
+        var dt = (now - root.prevNet.t) / 1000
+        root.netDown = Math.max(0, (rx - root.prevNet.rx) / dt)
+        root.netUp = Math.max(0, (tx - root.prevNet.tx) / dt)
+      }
+      root.prevNet = { rx: rx, tx: tx, t: now }
+    }
+  }
   Process {
-    id: probe
-    command: ["bash", "-c",
-      "read -r _ u n s i w q sq st _ < /proc/stat; echo cpu $((u+n+s+i+w+q+sq+st)) $((i+w));" +
-      "awk '/^MemTotal|^MemAvailable/{printf \"%s \", $2} END{print \"\"}' /proc/meminfo | sed 's/^/mem /';" +
-      "df -P / | awk 'NR==2{print \"disk\", $3, $2}';" +
-      "awk -F'[: ]+' 'NR>2 && $2!=\"lo\"{r+=$3; t+=$11} END{print \"net\", r, t}' /proc/net/dev"]
+    id: diskProbe
+    command: ["df", "-P", "/"]
     stdout: StdioCollector {
       onStreamFinished: {
-        var lines = text.split("\n"), now = Date.now()
-        for (var i = 0; i < lines.length; i++) {
-          var f = lines[i].trim().split(/\s+/)
-          if (f[0] === "cpu") {
-            var total = Number(f[1]), idle = Number(f[2])
-            if (root.prev && total > root.prev.total)
-              root.cpu = Math.max(0, Math.min(1, 1 - (idle - root.prev.idle) / (total - root.prev.total)))
-            root.prev = { total: total, idle: idle }
-            var h = root.cpuHist.concat([root.cpu])
-            root.cpuHist = h.length > 14 ? h.slice(h.length - 14) : h
-          } else if (f[0] === "mem" && Number(f[1]) > 0) {
-            root.ram = 1 - Number(f[2]) / Number(f[1])
-          } else if (f[0] === "disk" && Number(f[2]) > 0) {
-            root.disk = Number(f[1]) / Number(f[2])
-          } else if (f[0] === "net") {
-            var rx = Number(f[1]), tx = Number(f[2])
-            if (root.prevNet && now > root.prevNet.t) {
-              var dt = (now - root.prevNet.t) / 1000
-              root.netDown = Math.max(0, (rx - root.prevNet.rx) / dt)
-              root.netUp = Math.max(0, (tx - root.prevNet.tx) / dt)
-            }
-            root.prevNet = { rx: rx, tx: tx, t: now }
-          }
-        }
-        if (root.tooltipHovered && root.bar) root.bar.showTooltip(root, root.tip())
-        spark.requestPaint()
+        var f = (text.split("\n")[1] || "").trim().split(/\s+/)
+        if (Number(f[1]) > 0) root.disk = Number(f[2]) / Number(f[1])
         root.repaintRings()
       }
     }
   }
-  Timer { interval: 2000; repeat: true; running: root.wantsData; triggeredOnStart: true; onTriggered: if (!probe.running) probe.running = true }
+  Timer { interval: 60000; repeat: true; running: root.wantsAll; triggeredOnStart: true; onTriggered: if (!diskProbe.running) diskProbe.running = true }
+  Timer {
+    interval: 2000; repeat: true; running: root.wantsData; triggeredOnStart: true
+    onTriggered: {
+      statFile.reload()
+      if (root.wantsAll) { memFile.reload(); netFile.reload() }
+      if (root.tooltipHovered && root.bar) root.bar.showTooltip(root, root.tip())
+      if (root.kind === "spark") spark.requestPaint()
+      if (root.wantsAll) root.repaintRings()
+    }
+  }
   signal repaintRings()
 
   function human(b) {
@@ -178,7 +201,8 @@ Item {
     command: ["sh", "-c", "pgrep -x hyprsunset >/dev/null && echo on || echo off"]
     stdout: StdioCollector { onStreamFinished: root.nightOn = text.trim() === "on" }
   }
-  Timer { interval: 5000; repeat: true; running: root.kind === "status"; triggeredOnStart: true; onTriggered: if (!nightProbe.running) nightProbe.running = true }
+  // ночник меняют редко, после клика по луне состояние перечитывается сразу (nightTimer) — фоном раз в 30 с
+  Timer { interval: 30000; repeat: true; running: root.kind === "status"; triggeredOnStart: true; onTriggered: if (!nightProbe.running) nightProbe.running = true }
   property date now: new Date()
   Timer { interval: 1000; repeat: true; running: root.kind === "status"; triggeredOnStart: true; onTriggered: root.now = new Date() }
 
@@ -187,10 +211,10 @@ Item {
   property int catFrame: 0
   property real zPhase: 0
   Timer {
-    interval: root.catAsleep ? 250 : Math.round(220 - 160 * Math.min(1, root.cpu))
+    interval: root.catAsleep ? 1000 : Math.round(220 - 160 * Math.min(1, root.cpu))
     repeat: true
     running: root.kind === "status" && root.visible
-    onTriggered: { if (root.catAsleep) root.zPhase = (root.zPhase + 0.08) % 1; else root.catFrame = (root.catFrame + 1) % 4; cat.requestPaint() }
+    onTriggered: { if (root.catAsleep) root.zPhase = (root.zPhase + 0.25) % 1; else root.catFrame = (root.catFrame + 1) % 4; cat.requestPaint() }
   }
   readonly property var catRun: [
     ["            #   ", "#          ###  ", " #   ########   ", "  ###########   ", "  ##########    ", "  ## #   # ##   ", " #   #   #   #  "],

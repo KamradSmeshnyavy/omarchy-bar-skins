@@ -1,6 +1,6 @@
 {
-  "note": "Mono: as on his video — a CPU graph and four rings (CPU / disk / RAM / network) on the left; the night-light moon, the sleeping CatWalk cat and a two-line clock in one pill plus the control-station sliders on the right; tray, sound and network are on the bottom panel — pair with the mono skin",
-  "note_ru": "Mono: как на его видео — слева график CPU и четыре кольца (CPU / диск / RAM / сеть); справа в одной пилюле луна-ночник, спящий кот CatWalk и часы в две строки и отдельно ползунки control station; трей, звук и сеть — на нижней панели — в паре со скином mono",
+  "note": "Mono: as on his video — a CPU graph and four rings (CPU / disk / RAM / network) on the left; the night-light moon, the sleeping CatWalk cat and a two-line clock in one pill plus the control-station sliders on the right, after the battery with its percentage (omarchy.power); workspaces, Omarchy indicators, the tray, sound and network are on the bottom panel — pair with the mono skin",
+  "note_ru": "Mono: как на его видео — слева график CPU и четыре кольца (CPU / диск / RAM / сеть); справа батарея с процентом (omarchy.power), затем в одной пилюле луна-ночник, спящий кот CatWalk и часы в две строки и отдельно ползунки control station; рабочие столы, индикаторы Omarchy, трей, звук и сеть — на нижней панели — в паре со скином mono",
   "position": "top",
   "layout": {
     "left": [
@@ -19,6 +19,10 @@
     ],
     "center": [],
     "right": [
+      {
+        "id": "omarchy.power",
+        "showPercentage": true
+      },
       {
         "id": "mono-status",
         "type": "qml",
