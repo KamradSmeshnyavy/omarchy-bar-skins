@@ -1,0 +1,56 @@
+{
+  "note": "Wired: as his waybar — Arch mark and workspaces on the left, the clock (hover: calendar) in the centre, focus / keep-on switches, Tailscale exit node and volume / network / cpu / memory / temperature (hover slides out details) on the right — pair with the wired skin",
+  "note_ru": "Wired: как его waybar — слева значок Arch и столы, в центре часы (наведение — календарь), справа переключатели focus / keep on, выходной узел Tailscale и громкость / сеть / cpu / память / температура (наведение выдвигает подробности) — в паре со скином wired",
+  "position": "top",
+  "layout": {
+    "left": [
+      {
+        "id": "wired-arch",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/WiredModule.qml",
+        "kind": "arch"
+      },
+      {
+        "id": "wired-workspaces",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/WiredModule.qml",
+        "kind": "workspaces"
+      }
+    ],
+    "center": [
+      {
+        "id": "wired-clock",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/WiredModule.qml",
+        "kind": "clock"
+      }
+    ],
+    "right": [
+      {
+        "id": "omarchy.tray"
+      },
+      {
+        "id": "wired-switches",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/WiredModule.qml",
+        "kind": "switches"
+      },
+      {
+        "id": "wired-vpn",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/WiredModule.qml",
+        "kind": "vpn"
+      },
+      {
+        "id": "wired-stats",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/WiredModule.qml",
+        "kind": "stats"
+      },
+      {
+        "id": "omarchy.power",
+        "showPercentage": true
+      }
+    ]
+  }
+}
