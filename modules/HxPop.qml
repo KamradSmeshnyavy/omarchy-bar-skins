@@ -13,7 +13,7 @@ import qs.Ui
 // Панели модулей бара HEX: клик по показателю открывает под ним список, как всплывающее окно tmux.
 //   tray    — значки трея: Enter / клик — открыть программу, → / правый — её меню (с вложенными), средний — второе действие;
 //   msg     — «не беспокоить» и последние уведомления: Enter — весь текст, → / правый — к окну программы;
-//   battery — заряд, расход, здоровье, профиль питания;
+//   battery — заряд, расход, здоровье, порог зарядки, профиль TLP или выбор профиля (power-profiles-daemon);
 //   clock   — календарь: стрелки — дни и недели, [ ] — месяцы, t — сегодня, Enter — скопировать дату;
 //   vol     — громкость, микрофон, программы, устройства;
 //   net     — Wi-Fi: сети рядом, подключение (и с паролем), отключение;
@@ -46,7 +46,7 @@ Item {
   // строки пришли или исчезли — выбор остаётся на живой строке; сам он никогда не встаёт на «не беспокоить»
   function resel() { if (!live(sel)) sel = firstSel() }
   onRowsChanged: Qt.callLater(resel)
-  function reload() { if (kind === "msg") msgProc.running = true }
+  function reload() { if (kind === "msg") msgProc.running = true; else if (kind === "battery") powerProc.running = true }
 
   // ── tray ──
   property var trayItem: null
@@ -143,6 +143,24 @@ Item {
   }
 
   // ── battery ──
+  // Профиль питания выбирается, только если работает power-profiles-daemon: с TLP он замаскирован, а PowerProfiles
+  // всё равно отвечает «balanced». Тогда вместо выбора — что сейчас делает сам TLP (менять его профиль может только root).
+  property bool ppd: false
+  property string tlp: ""
+  property string limit: ""
+  Process {
+    id: powerProc
+    command: ["bash", "-c", "systemctl is-active -q power-profiles-daemon && echo 1 || echo 0; head -n1 /run/tlp/last_pwr 2>/dev/null || echo; "
+      + "for b in /sys/class/power_supply/BAT*; do echo \"$(<$b/charge_control_start_threshold) $(<$b/charge_control_end_threshold)\"; break; done 2>/dev/null"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var l = text.split("\n"), m = /^([0-2]) /.exec(l[1] || ""), t = /^(\d+) (\d+)$/.exec(l[2] || "")
+        pop.ppd = l[0] === "1"
+        pop.tlp = m ? ["performance", "balanced", "power-saver"][Number(m[1])] : ""
+        pop.limit = t && Number(t[2]) < 100 ? t[1] + "-" + t[2] + "%" : ""
+      }
+    }
+  }
   function span(s) { var m = Math.round(s / 60); return m < 1 ? "" : Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") }
   function batteryRows() {
     var b = UPower.displayDevice, ch = module.charging, left = span(ch ? b.timeToFull : b.timeToEmpty)
@@ -153,8 +171,10 @@ Item {
     if (Math.abs(b.changeRate) > 0.05) out.push({ k: "text", t: ch ? "charge" : "draw", v: Math.abs(b.changeRate).toFixed(1) + " W" })
     out.push({ k: "text", t: "energy", v: b.energy.toFixed(1) + " / " + b.energyCapacity.toFixed(1) + " Wh" })
     if (cell) out.push({ k: "text", t: "health", v: Math.round(cell.healthPercentage) + "%" })
-    out.push({ k: "head", t: "power profile" });
-    [["power-saver", PowerProfile.PowerSaver], ["balanced", PowerProfile.Balanced], ["performance", PowerProfile.Performance]].forEach(p => {
+    if (limit) out.push({ k: "text", t: "charge limit", v: limit })
+    if (tlp) out.push({ k: "text", t: "tlp profile", v: tlp })
+    if (ppd) out.push({ k: "head", t: "power profile" })
+    if (ppd) [["power-saver", PowerProfile.PowerSaver], ["balanced", PowerProfile.Balanced], ["performance", PowerProfile.Performance]].forEach(p => {
       if (p[1] === PowerProfile.Performance && !PowerProfiles.hasPerformanceProfile) return
       out.push({ k: "item", t: p[0], radio: true, on: PowerProfiles.profile === p[1], act: () => run(["omarchy-powerprofiles-set", UPower.onBattery ? "battery" : "ac", p[0]]) })
     })
