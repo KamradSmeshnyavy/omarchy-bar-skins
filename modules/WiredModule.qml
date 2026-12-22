@@ -148,7 +148,12 @@ Item {
     }
     if (row.trim()) lines.push(row.replace(/\s+$/, ""))
     if (today > 0) lines.push("", "today  " + Qt.formatDate(now, "dddd d"))
-    return lines.join("\n")
+    return block(lines.join("\n"))
+  }
+  // подсказка центрирует строки — добиваем пробелами до одной ширины, иначе столбцы разъезжаются
+  function block(s) {
+    var l = s.split("\n"), w = Math.max.apply(null, l.map(function(x) { return x.length }))
+    return l.map(function(x) { return x.padEnd(w, "\u00a0") }).join("\n")
   }
   WheelHandler {
     enabled: root.kind === "clock"
@@ -409,14 +414,16 @@ Item {
   }
 
   // ── всплывающая подсказка (часы — календарь, vpn — подробно) ──
+  // бар держит подсказку, пока у её цели tooltipHovered
+  readonly property bool tooltipHovered: hov.hovered
   HoverHandler {
     id: hov
     enabled: root.kind === "clock" || root.kind === "vpn"
-    onHoveredChanged: {
-      if (!root.bar) return
-      if (!hovered) { root.monthShift = 0; root.bar.hideTooltip(root); return }
-      root.bar.showTooltip(root, root.kind === "clock" ? root.calendar() : root.vpnTip())
-    }
+  }
+  onTooltipHoveredChanged: {
+    if (!bar) return
+    if (!tooltipHovered) { monthShift = 0; bar.hideTooltip(root); return }
+    bar.showTooltip(root, kind === "clock" ? calendar() : vpnTip())
   }
 
   function triggerPress(button) {

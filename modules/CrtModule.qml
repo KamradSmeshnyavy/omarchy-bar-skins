@@ -51,7 +51,7 @@ Item {
     onFileChanged: reload()
     onLoaded: { try { var u = JSON.parse(text()).ui || {}; root.uiFont = String(u.font || ""); root.uiSize = Number(u.size) || 0 } catch (e) {} }
   }
-  readonly property string font: uiFont !== "" ? uiFont : Qt.fontFamilies().indexOf("Terminess Nerd Font Mono") !== -1 ? "Terminess Nerd Font Mono" : "monospace"
+  readonly property string font: uiFont !== "" ? uiFont : ["DotMatrix Term", "Terminess Nerd Font Mono"].find(f => Qt.fontFamilies().indexOf(f) !== -1) || "monospace"
   readonly property int size: uiSize > 0 ? uiSize : 14
   // узкий экран (< 1700 логических px, у него — fit() с запасными модулями): без хоста у user, трек короче
   readonly property bool narrow: Screen.width > 0 && Screen.width < 1700

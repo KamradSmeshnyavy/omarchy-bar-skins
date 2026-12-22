@@ -150,7 +150,13 @@ QtObject {
   readonly property int frameWidth: Math.max(1, Math.round(num("frameWidth")))
   readonly property int frameRadius: Math.max(8, Math.round(num("radius")))
   readonly property bool frameEmptyOnly: value("frameEmptyOnly") === true
-  readonly property string font: String(value("font") || "")
+  // font — семейство или список через запятую: берётся первое установленное (ни одного — первое из списка)
+  readonly property string font: {
+    var l = String(value("font") || "").split(",").map(function(f) { return f.trim() })
+    if (l.length < 2) return l[0]
+    var have = Qt.fontFamilies()
+    return l.find(function(f) { return have.indexOf(f) !== -1 }) || l[0]
+  }
   readonly property string texture: String(value("texture") || "").replace(/^~\//, home + "/")
   readonly property real textureAlpha: Math.max(0, Math.min(1, num("textureAlpha")))
   // Общая тень панелей (Customizer → Виджеты → Тени, ~/.config/omarchy/panel-shadow.json) сильнее скина:

@@ -1,0 +1,23 @@
+{
+  "note": "HEX (own): the status line of tmux — one 24 px strip in the panel colour of the theme, no border, corners or shadow; colours and font follow the HEX profile",
+  "note_ru": "HEX (свой): строка статуса tmux — полоса 24 px цветом панели темы, без рамки, скруглений и тени; цвета и шрифт — от профиля HEX",
+  "shape": "full",
+  "gap": 0,
+  "margin": 0,
+  "width": 1.0,
+  "height": 24,
+  "backgroundAlpha": 1.0,
+  "border": "foreground",
+  "borderWidth": 0,
+  "borderAlpha": 0,
+  "radius": 0,
+  "padding": 0,
+  "background": "dark_background",
+  "hardShadow": 0,
+  "shadow": false,
+  "text": "foreground",
+  "active": "accent",
+  "moduleStyle": "plain",
+  "spacing": 0,
+  "font": "DotMatrix Term, Terminess Nerd Font Mono"
+}

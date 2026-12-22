@@ -17,6 +17,8 @@ import "modules" as Mods
 //   fantasy   — при наведении — клетка цветом onAccent 25 % (строка редактора фэнтези-консоли);
 //   angelos   — при наведении — кнопка Win98 angelOS (его PxButton): контур, светлая фаска сверху-слева, тёмная снизу-справа;
 //   mono      — тёмная пилюля MonoIsland (#1e1e20, 22 px, углы 5), как у модулей Mono; при наведении светлее;
+//   wired     — при наведении — клетка цветом текста 10 % во всю высоту (его waybar);
+//   hex       — черта слева цветом рамок, как «│» между показателями HEX, при наведении — клетка того же цвета;
 //   room      — на полке Cozy Room ничего не подкладывается, при наведении — тёплый свет лампы 18 %;
 //   quest     — своё окно-диалог QuestWin под модулем (как у модулей Quest), при наведении рамка — золото курсора;
 //   yami      — квадратная ячейка, при наведении — текст 14 %;
@@ -46,7 +48,7 @@ Item {
 
   // ── поля и перекраска ──
   readonly property var pads: ({
-    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5], quest: [12, 12], room: [6, 6], handheld: [4, 4], fantasy: [4, 4], angelos: [5, 5], mono: [9, 9],
+    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5], quest: [12, 12], room: [6, 6], handheld: [4, 4], fantasy: [4, 4], angelos: [5, 5], mono: [9, 9], wired: [10, 10], hex: [8, 7],
     yami: [6, 6], vitreus: [6, 6], glyph: [6, 6], dotmatrix: [6, 6]
   })
   readonly property real padStart: !pads[rice] ? 0 : separators ? pads[rice][0] : 8
@@ -151,6 +153,29 @@ Item {
     width: dress.vertical ? dress.width - 6 : dress.width
     height: dress.vertical ? dress.height : dress.height - 6
     color: Qt.rgba(dress.accent.r, dress.accent.g, dress.accent.b, dress.hot ? 0.18 : 0)
+  }
+
+  // Wired: клетка во всю высоту при наведении
+  Rectangle {
+    visible: dress.rice === "wired"
+    anchors.fill: parent
+    color: dress.a(dress.fg, dress.hot ? 0.1 : 0)
+    Behavior on color { ColorAnimation { duration: 200 } }
+  }
+
+  // HEX: черта слева между модулями и клетка при наведении
+  Mods.HxPal { id: hxPal }
+  Rectangle {
+    visible: dress.rice === "hex" && dress.hot
+    x: dress.vertical ? 0 : 1
+    width: dress.width - x; height: dress.height
+    color: hxPal.line
+  }
+  Rectangle {
+    visible: dress.rice === "hex" && dress.separators
+    width: dress.vertical ? dress.width : 1
+    height: dress.vertical ? 1 : dress.height
+    color: hxPal.line
   }
 
   // Quest: окно-диалог поперёк бара на 6 px уже его толщины
