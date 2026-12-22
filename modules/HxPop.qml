@@ -38,7 +38,13 @@ Item {
   function section(name) { close(); module.widgets("openSettingsSection", name) }
   function cut(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s }
 
+  // панель открылась — надписи проступают из шестнадцатеричных цифр (HxPal.scramble); одна доля на все строки
+  property real reveal: 1
+  function veil(s) { return reveal < 1 ? pal.scramble(String(s), reveal) : String(s) }
+  Timer { interval: 33; repeat: true; running: pop.reveal < 1; onTriggered: pop.reveal = Math.min(1, pop.reveal + 0.1) }
+
   onShownChanged: {
+    if (shown && pal.decode !== "off") reveal = 0
     if (shown) { armed = ""; open_ = -1; asking = ""; day = new Date(); trayItem = null; dropStack(); sel = -1; reload(); Qt.callLater(resel) }
     else asking = ""
   }
@@ -366,7 +372,7 @@ Item {
           id: headBar
           x: 1; y: 1; width: parent.width - 2; height: pop.rh
           color: pop.pal.panel
-          T { x: pop.cw; width: parent.width - pop.cw * 2; elide: Text.ElideRight; text: (pop.trayItem ? "‹ " : "") + pop.title; color: pop.pal.accent; font.bold: true }
+          T { x: pop.cw; width: parent.width - pop.cw * 2; elide: Text.ElideRight; text: pop.veil((pop.trayItem ? "‹ " : "") + pop.title); color: pop.pal.accent; font.bold: true }
           HoverHandler { cursorShape: pop.trayItem ? Qt.PointingHandCursor : Qt.ArrowCursor }
           TapHandler { onTapped: pop.back() }
         }
@@ -417,7 +423,7 @@ Item {
                       source: row.r.icon || ""
                     }
                   }
-                  T { text: row.r.k === "gauge" ? String(row.r.t || "").padEnd(14, " ").slice(0, 14) + " " : row.r.t || ""; color: row.r.k === "head" ? pop.pal.accent2 : row.ink }
+                  T { text: row.r.k === "gauge" ? String(row.r.t || "").padEnd(14, " ").slice(0, 14) + " " : pop.veil(row.r.t || ""); color: row.r.k === "head" ? pop.pal.accent2 : row.ink }
                   T {
                     id: scale
                     readonly property int n: 24
@@ -443,7 +449,7 @@ Item {
                 T {
                   visible: !para.visible && text !== ""
                   anchors { right: parent.right; rightMargin: pop.cw }
-                  text: row.r.k === "gauge" ? row.r.v || Math.round((Number(row.r.val) || 0) * 100) + "%" : row.r.v || ""
+                  text: row.r.k === "gauge" ? row.r.v || Math.round((Number(row.r.val) || 0) * 100) + "%" : pop.veil(row.r.v || "")
                   color: row.lit ? pop.pal.bg : row.r.k === "text" ? (row.r.c || pop.pal.fg) : pop.pal.dim
                 }
                 Text {
@@ -451,7 +457,7 @@ Item {
                   visible: row.r.k === "text" && !row.r.v
                   x: pop.cw * (1 + (row.r.pad || 0)); y: 3
                   width: parent.width - x - pop.cw
-                  text: visible ? row.r.t || "" : ""
+                  text: visible ? pop.veil(row.r.t || "") : ""
                   textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 12; elide: Text.ElideRight
                   color: row.ink; font.family: pop.pal.font; font.pixelSize: pop.pal.size
                 }

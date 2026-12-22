@@ -107,10 +107,14 @@ Item {
           + (modelData.hasFullscreen ? "Z" : "") + (modelData.urgent ? "!" : "")
         width: cellText.implicitWidth + root.cw; height: root.across
         color: lit ? pal.fg : cellHov.hovered ? pal.line : "transparent"
-        T {
+        HxDecode {
           id: cellText
+          pal: root.palette_
+          key: cell.lit
+          calm: !cell.lit
+          height: root.across
           x: root.cw / 2
-          text: cell.modelData.id + ":" + (cell.top_ ? root.winName(cell.top_) : "~")
+          value: cell.modelData.id + ":" + (cell.top_ ? root.winName(cell.top_) : "~")
             + (cell.wins.length > 1 ? "+" + (cell.wins.length - 1) : "") + cell.flags
           color: cell.lit ? pal.bg : cell.modelData.urgent ? pal.alert : cellHov.hovered ? pal.fg : pal.dim
           font.bold: cell.lit
@@ -157,15 +161,15 @@ Item {
   Connections { target: root.rightList; function onXChanged() { Qt.callLater(root.measure) } }
   onCwChanged: Qt.callLater(measure)
   onBarChanged: Qt.callLater(measure)
-  SpaceDecode {
+  HxDecode {
     id: titleText
+    pal: root.palette_
+    key: root.win ? root.win.address : ""
     visible: root.kind === "title"
     x: root.cw
     clip: true
     height: root.across
-    text: root.titleLine
-    caps: false
-    family: pal.font; size: pal.size
+    value: root.titleLine
     color: hov.hovered ? pal.fg : pal.dim
   }
 
@@ -308,7 +312,15 @@ Item {
         required property var modelData
         spacing: root.cw
         T { visible: text !== ""; text: part.modelData[0]; color: pal.dim }
-        T { visible: text !== ""; text: part.modelData[1]; color: part.modelData[2]; font.bold: root.kind === "clock" }
+        // числа тикают постоянно — расшифровываются только имена и адреса
+        T { visible: !word.visible && text !== ""; text: part.modelData[1]; color: part.modelData[2]; font.bold: root.kind === "clock" }
+        HxDecode {
+          id: word
+          pal: root.palette_
+          visible: ["media", "ip", "vpn"].indexOf(root.kind) !== -1
+          height: root.across
+          value: visible ? part.modelData[1] : ""; color: part.modelData[2]
+        }
       }
     }
   }
