@@ -118,8 +118,12 @@ Item {
     var w = winOf(app)
     if (!w) return
     close()
-    run(["hyprctl", "eval", "hl.dispatch(hl.dsp.focus({ window = 'address:0x" + String(w.address).replace(/^0x/, "") + "' }))"])
+    target = "hl.dispatch(hl.dsp.focus({ window = 'address:0x" + String(w.address).replace(/^0x/, "") + "' }))"
+    leap.restart()
   }
+  // к окну — когда панель уже отдала клавиатуру, иначе фокус вернётся к прежнему
+  property string target: ""
+  Timer { id: leap; interval: 160; onTriggered: pop.run(["hyprctl", "eval", pop.target]) }
   function msgRows() {
     var out = [{ k: "item", t: "do not disturb", on: module.dnd, act: () => { module.dnd = !module.dnd; run(["omarchy-shell", "notifications", "toggleDnd"]); module.pollSoon() } },
       { k: "head", t: "log", v: String(module.msgs) }]
