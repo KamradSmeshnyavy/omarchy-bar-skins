@@ -1,0 +1,23 @@
+{
+  "note": "HEX Minimal: a transparent 30 px bar with nothing behind the icons, JetBrains Mono",
+  "note_ru": "HEX Minimal: прозрачный бар 30 px, за значками ничего нет, JetBrains Mono",
+  "shape": "full",
+  "gap": 0,
+  "margin": 0,
+  "width": 1.0,
+  "radius": 0,
+  "height": 30,
+  "padding": 8,
+  "background": "background",
+  "backgroundAlpha": 0,
+  "border": "foreground",
+  "borderWidth": 0,
+  "borderAlpha": 0,
+  "hardShadow": 0,
+  "shadow": false,
+  "text": "foreground",
+  "active": "accent",
+  "moduleStyle": "plain",
+  "spacing": 0,
+  "font": "JetBrainsMono Nerd Font"
+}

@@ -50,8 +50,11 @@ Item {
   TextMetrics { id: ch; font.family: pal.font; font.pixelSize: pal.size; text: "0" }
   readonly property real cw: ch.advanceWidth
 
+  // профиль «minimal»: рисует HxCalm, свой вид ниже спрятан
+  readonly property bool calm: pal.look.variant === "minimal"
+  Loader { id: calmLoader; active: root.calm; sourceComponent: HxCalm { m: root; pal: root.palette_ } }
   implicitHeight: across
-  implicitWidth: !shown ? 0 : kind === "windows" ? winRow.implicitWidth + cw : kind === "session" ? tag.width
+  implicitWidth: !shown ? 0 : calm ? (calmLoader.item ? calmLoader.item.implicitWidth : 0) : kind === "windows" ? winRow.implicitWidth + cw : kind === "session" ? tag.width
     : kind === "title" ? titleText.implicitWidth + cw * 2 : partRow.x + partRow.implicitWidth + cw
   visible: shown
 
@@ -78,7 +81,7 @@ Item {
   // ── session ──
   Rectangle {
     id: tag
-    visible: root.kind === "session"
+    visible: root.kind === "session" && !root.calm
     width: tagText.implicitWidth + root.cw * 2; height: root.across
     color: hov.hovered ? pal.bright : pal.accent
     T { id: tagText; x: root.cw; text: "hex"; color: pal.bg; font.bold: true }
@@ -91,10 +94,10 @@ Item {
   onFocusedWsChanged: if (focusedWs !== nowWs) { lastWs = nowWs; nowWs = focusedWs }
   Row {
     id: winRow
-    visible: root.kind === "windows"
+    visible: root.kind === "windows" && !root.calm
     x: root.cw
     Repeater {
-      model: root.kind !== "windows" ? []
+      model: root.kind !== "windows" || root.calm ? []
         : Hyprland.workspaces.values.filter(w => w.id > 0).sort((a, b) => a.id - b.id)
       delegate: Rectangle {
         id: cell
@@ -165,7 +168,7 @@ Item {
     id: titleText
     pal: root.palette_
     key: root.win ? root.win.address : ""
-    visible: root.kind === "title"
+    visible: root.kind === "title" && !root.calm
     x: root.cw
     clip: true
     height: root.across
@@ -295,14 +298,14 @@ Item {
     return []
   }
   Rectangle {
-    visible: root.parts.length > 0 && hov.hovered
+    visible: root.parts.length > 0 && hov.hovered && !root.calm
     x: partRow.x - root.cw / 2; width: partRow.implicitWidth + root.cw; height: root.across
     color: pal.line
   }
-  T { visible: root.sep && root.parts.length > 0; text: "│"; color: pal.line }
+  T { visible: !root.calm && root.sep && root.parts.length > 0; text: "│"; color: pal.line }
   Row {
     id: partRow
-    visible: root.parts.length > 0
+    visible: root.parts.length > 0 && !root.calm
     x: root.sep ? root.cw * 2 : root.cw
     spacing: root.cw
     Repeater {
@@ -319,7 +322,7 @@ Item {
           pal: root.palette_
           visible: ["media", "ip", "vpn"].indexOf(root.kind) !== -1
           height: root.across
-          value: visible ? part.modelData[1] : ""; color: part.modelData[2]
+          value: visible && !root.calm ? part.modelData[1] : ""; color: part.modelData[2]
         }
       }
     }

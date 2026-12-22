@@ -1,0 +1,79 @@
+{
+  "note": "HEX Minimal: the mark, workspace numbers and the window title on the left; music, VPN, network, sound, battery, tray, messages and clock as icons on the right",
+  "note_ru": "HEX Minimal: слева знак, номера столов и заголовок окна; справа значками музыка, VPN, сеть, звук, батарея, трей, сообщения и часы",
+  "position": "top",
+  "layout": {
+    "left": [
+      {
+        "id": "hex-session",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "session"
+      },
+      {
+        "id": "hex-windows",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "windows"
+      },
+      {
+        "id": "hex-title",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "title",
+        "max": 48
+      }
+    ],
+    "center": [],
+    "right": [
+      {
+        "id": "hex-media",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "media"
+      },
+      {
+        "id": "hex-vpn",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "vpn"
+      },
+      {
+        "id": "hex-net",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "net"
+      },
+      {
+        "id": "hex-vol",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "vol"
+      },
+      {
+        "id": "hex-battery",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "battery"
+      },
+      {
+        "id": "hex-tray",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "tray"
+      },
+      {
+        "id": "hex-msg",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "msg"
+      },
+      {
+        "id": "hex-clock",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "clock"
+      }
+    ]
+  }
+}
