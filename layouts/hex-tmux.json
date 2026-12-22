@@ -1,0 +1,60 @@
+{
+  "note": "HEX Minimal: a short tmux status line — the session tag and workspace numbers on the left (the current one with its program); VPN, sound, battery and clock on the right — pair with the hex-tmux skin",
+  "note_ru": "HEX Minimal: короткая строка статуса tmux — слева метка сеанса и номера столов (у текущего — программа), справа VPN, звук, батарея и часы; в паре со скином hex-tmux",
+  "position": "top",
+  "layout": {
+    "left": [
+      {
+        "id": "hex-session",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "session",
+        "slim": true,
+        "sep": false
+      },
+      {
+        "id": "hex-windows",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "windows",
+        "slim": true,
+        "sep": false
+      }
+    ],
+    "center": [],
+    "right": [
+      {
+        "id": "hex-vpn",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "vpn",
+        "slim": true,
+        "sep": false
+      },
+      {
+        "id": "hex-vol",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "vol",
+        "slim": true,
+        "sep": false
+      },
+      {
+        "id": "hex-battery",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "battery",
+        "slim": true,
+        "sep": false
+      },
+      {
+        "id": "hex-clock",
+        "type": "qml",
+        "source": "~/.config/omarchy/plugins/kamradsmeshnyavy.bar/modules/HxModule.qml",
+        "kind": "clock",
+        "slim": true,
+        "sep": false
+      }
+    ]
+  }
+}

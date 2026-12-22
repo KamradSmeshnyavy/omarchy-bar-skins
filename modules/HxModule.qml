@@ -12,6 +12,8 @@ import qs.Commons as Commons
 // Модули бара HEX — строка статуса tmux: « hex  1:www 2:code* 3:chat-   ~/dotfiles — nvim   ⇅ 1.2M │ cpu 12% │ 10.0.0.5».
 // Цвета и шрифт — роли профиля из hex.json темы (HxPal). Между показателями справа — черта «│», она часть модуля:
 // спрятался модуль — нет и черты (settings.sep: false — без неё).
+// settings.slim: true — упрощённая строка tmux (раскладка hex-tmux): у столов только номера, имя программы — у текущего,
+// без заливки; часы без даты. Рисуется здесь и в профиле «minimal», вместо значков HxCalm.
 // settings.kind:
 //   session — « hex » на акценте; наведение — профиль, хост, ядро, время работы; клик — Super+M, правый — лаунчер;
 //   windows — столы как окна tmux: номер:программа, метки «*» текущий, «-» прошлый, «Z» во весь экран, «!» зовёт;
@@ -51,7 +53,8 @@ Item {
   readonly property real cw: ch.advanceWidth
 
   // профиль «minimal»: рисует HxCalm, свой вид ниже спрятан
-  readonly property bool calm: pal.look.variant === "minimal"
+  readonly property bool slim: !!(settings && settings.slim)
+  readonly property bool calm: pal.look.variant === "minimal" && !slim
   Loader { id: calmLoader; active: root.calm; sourceComponent: HxCalm { m: root; pal: root.palette_ } }
   implicitHeight: across
   implicitWidth: !shown ? 0 : calm ? (calmLoader.item ? calmLoader.item.implicitWidth : 0) : kind === "windows" ? winRow.implicitWidth + cw : kind === "session" ? tag.width
@@ -109,7 +112,7 @@ Item {
         readonly property string flags: (lit ? "*" : modelData.id === root.lastWs ? "-" : "")
           + (modelData.hasFullscreen ? "Z" : "") + (modelData.urgent ? "!" : "")
         width: cellText.implicitWidth + root.cw; height: root.across
-        color: lit ? pal.fg : cellHov.hovered ? pal.line : "transparent"
+        color: cellHov.hovered && (root.slim || !lit) ? pal.line : lit && !root.slim ? pal.fg : "transparent"
         HxDecode {
           id: cellText
           pal: root.palette_
@@ -117,9 +120,10 @@ Item {
           calm: !cell.lit
           height: root.across
           x: root.cw / 2
-          value: cell.modelData.id + ":" + (cell.top_ ? root.winName(cell.top_) : "~")
+          value: root.slim ? cell.modelData.id + (cell.lit ? ":" + (cell.top_ ? root.winName(cell.top_) : "~") + "*" : "") + (cell.modelData.urgent ? "!" : "")
+            : cell.modelData.id + ":" + (cell.top_ ? root.winName(cell.top_) : "~")
             + (cell.wins.length > 1 ? "+" + (cell.wins.length - 1) : "") + cell.flags
-          color: cell.lit ? pal.bg : cell.modelData.urgent ? pal.alert : cellHov.hovered ? pal.fg : pal.dim
+          color: cell.lit ? (root.slim ? pal.accent : pal.bg) : cell.modelData.urgent ? pal.alert : cellHov.hovered ? pal.fg : pal.dim
           font.bold: cell.lit
         }
         HoverHandler { id: cellHov; cursorShape: Qt.PointingHandCursor }
@@ -293,7 +297,7 @@ Item {
       case "battery": return [[charging ? "chg" : "bat", pct(battery.percentage), charging ? pal.okay : battery.percentage < 0.15 ? pal.alert : pal.fg]]
       case "tray": return [["tray", String(SystemTray.items.values.length), pal.fg]]
       case "msg": return [[dnd ? "dnd" : "msg", String(msgs), dnd ? pal.warn : pal.fg]]
-      case "clock": return [["", Qt.formatTime(now, "HH:mm"), pal.bright], [Qt.locale("en_US").toString(now, "dd-MMM"), "", pal.dim]]
+      case "clock": return [["", Qt.formatTime(now, "HH:mm"), pal.bright]].concat(slim ? [] : [[Qt.locale("en_US").toString(now, "dd-MMM"), "", pal.dim]])
     }
     return []
   }
