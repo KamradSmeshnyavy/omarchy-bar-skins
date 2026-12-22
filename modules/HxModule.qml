@@ -18,15 +18,16 @@ import qs.Commons as Commons
 //             клик — стол, колесо — соседний;
 //   title   — заголовок окна, проступает расшифровкой; клик — обзор столов;
 //   media   — «> трек - артист»; клик — плеер, правый — пауза;
-//   net     — «⇅ 1.2M» приём и отдача вместе; наведение — порознь и интерфейс; клик — Wi-Fi;
+// Клик по net, vpn, vol, battery, tray, msg, clock открывает под модулем его панель (HxPop.qml).
+//   net     — «⇅ 1.2M» приём и отдача вместе; наведение — порознь и интерфейс; клик — сети Wi-Fi, правый — Super+M;
 //   stats   — «cpu 12% mem 34%», от 90 % — тревога; клик — btop;
 //   ip      — адрес в локальной сети, без сети — «offline»; клик — скопировать;
-//   vpn     — город выхода или «exposed» (omarchy-wired-vpn); VPN нет — модуля нет; клик — панель сети;
-//   vol     — «vol 30%» / «mute»; колесо — громкость, клик — звук, правый — без звука;
-//   battery — «bat 32%» / «chg 32%»;
-//   tray    — «tray 3»;
-//   msg     — «msg 5» / «dnd 5» — уведомлений в истории; клик — история, правый — не беспокоить;
-//   clock   — «23:41 22-Dec»; наведение — календарь; клик — календарь в Super+M, правый — меню выключения.
+//   vpn     — город выхода или «exposed» (omarchy-wired-vpn); VPN нет — модуля нет; клик — Tailscale и v2rayN;
+//   vol     — «vol 30%» / «mute»; колесо — громкость, клик — программы и устройства, правый — без звука;
+//   battery — «bat 32%» / «chg 32%»; клик — расход и профиль питания, правый — Super+M;
+//   tray    — «tray 3»; клик — значки и их меню, правый — Super+M;
+//   msg     — «msg 5» / «dnd 5» — уведомлений в истории; клик — список, правый — не беспокоить;
+//   clock   — «23:41 22-Dec»; наведение — календарь; клик — календарь с выбором дня, правый — меню выключения.
 Item {
   id: root
   property var bar: null
@@ -38,6 +39,7 @@ Item {
   readonly property bool sep: ["session", "windows", "title"].indexOf(kind) === -1 && !(settings && settings.sep === false)
 
   HxPal { id: pal }
+  readonly property var palette_: pal
   component T: Text {
     color: pal.fg
     font.family: pal.font; font.pixelSize: pal.size
@@ -147,7 +149,7 @@ Item {
     }
   }
   function measure() {
-    if (kind !== "title") return
+    if (kind !== "title" || typeof findLists !== "function") return   // модуль уже разбирают
     if (!rightList) findLists()
     if (rightList && cw > 0) room = Math.max(0, Math.floor((rightList.x - root.mapToItem(rightList.parent, 0, 0).x) / cw) - 3)
   }
@@ -244,6 +246,7 @@ Item {
       }
     }
   }
+  function pollSoon() { again.restart() }
   function poll() { if (probeCmd !== "" && !probe.running) probe.running = true }
   Timer { interval: root.probeEvery; repeat: true; running: root.probeCmd !== ""; triggeredOnStart: true; onTriggered: root.poll() }
   Timer { id: again; interval: 600; onTriggered: root.poll() }
@@ -351,7 +354,7 @@ Item {
   }
   onTooltipHoveredChanged: {
     if (!bar) return
-    var s = tooltipHovered ? block(tip()) : ""
+    var s = tooltipHovered && !popOpen ? block(tip()) : ""
     if (s !== "") bar.showTooltip(root, s)
     else { month = 0; bar.hideTooltip(root) }
   }
@@ -361,12 +364,25 @@ Item {
       var d = e.angleDelta.y > 0 ? 1 : -1
       if (root.kind === "windows") root.goWorkspace(d > 0 ? "e-1" : "e+1")
       else if (root.kind === "vol") { if (root.audio) root.audio.volume = Math.max(0, Math.min(1.5, root.audio.volume + d * 0.05)) }
-      else { root.month -= d; if (root.bar) root.bar.showTooltip(root, root.block(root.calendar())) }
+      else { root.month -= d; if (root.bar && !root.popOpen) root.bar.showTooltip(root, root.block(root.calendar())) }
     }
+  }
+
+  // ── панель ── создаётся при первом клике и остаётся; бар закрывает её через close(), когда открывается чужая
+  property bool popOpen: false
+  readonly property var popGrip: ({ pal: pal, height: pal.size + 8 })   // ручка панели — «::» в её заголовке (Bar.qml, popTabComponent)
+  function close() { popOpen = false }
+  function togglePop() { popLoader.active = true; popOpen = !popOpen; if (popOpen && bar) bar.hideTooltip(root) }
+  onShownChanged: if (!shown) popOpen = false
+  Loader {
+    id: popLoader
+    active: false
+    sourceComponent: HxPop { module: root; pal: root.palette_ }
   }
 
   function triggerPress(button) {
     var right = button === Qt.RightButton
+    if (!right && ["net", "vpn", "vol", "battery", "tray", "msg", "clock"].indexOf(kind) !== -1) { togglePop(); return }
     switch (kind) {
       case "session": right ? run(["omarchy-menu", "toggle", "apps"]) : widgets("toggleSettings"); break
       case "title": widgets("toggleOverview"); break
@@ -374,11 +390,11 @@ Item {
       case "net": case "vpn": widgets("openSettingsSection", "wifi"); break
       case "stats": run(["omarchy-launch-or-focus-tui", "btop"]); break
       case "ip": if (ip) { run(["wl-copy", ip]); run(["notify-send", "-t", "2000", "hex", "ip copied"]) } break
-      case "vol": if (right) { if (audio) audio.muted = !audio.muted } else widgets("openSettingsSection", "audio"); break
+      case "vol": if (audio) audio.muted = !audio.muted; break
       case "battery": widgets("openSettingsSection", "power"); break
       case "tray": widgets("openSettingsSection", "tray"); break
-      case "msg": run(["omarchy-shell", "notifications", right ? "toggleDnd" : "showHistory"]); again.restart(); break
-      case "clock": right ? widgets("togglePower") : widgets("openSettingsSection", "calendar"); break
+      case "msg": run(["omarchy-shell", "notifications", "toggleDnd"]); again.restart(); break
+      case "clock": widgets("togglePower"); break
     }
   }
   property BarClick click: BarClick { bar: root.bar; target: root.kind === "windows" ? null : root }

@@ -1133,18 +1133,27 @@ Item {
       readonly property color line: root.skin.borderWidth > 0 ? root.skin.borderColor : Commons.Color.popups.border
       // у Vitreus (кроме Retro) — тонкая ручка по центру верхней кромки, как у его карточек; иначе литой язычок
       readonly property bool grip: root.riceLook.liquid && root.riceLook.base !== "retro"
-      x: grip ? (card.width - width) / 2 : 24; y: grip ? 4 : -11
-      width: grip ? 64 : 78; height: grip ? 14 : 24
+      // панель сама просит ручку в строке заголовка (HEX, modules/HxPop.qml): «::» справа её цветом и шрифтом
+      readonly property var inTitle: owner && owner.popGrip ? owner.popGrip : null
+      x: inTitle ? card.width - width - 2 : grip ? (card.width - width) / 2 : 24; y: inTitle ? 1 : grip ? 4 : -11
+      width: inTitle ? 34 : grip ? 64 : 78; height: inTitle ? inTitle.height : grip ? 14 : 24
+      Text {
+        visible: !!tab.inTitle
+        anchors.centerIn: parent
+        text: "::"
+        color: tab.inTitle ? tabHover.hovered ? tab.inTitle.pal.accent : tab.inTitle.pal.dim : "transparent"
+        font.family: tab.inTitle ? tab.inTitle.pal.font : ""; font.pixelSize: tab.inTitle ? tab.inTitle.pal.size : 12
+      }
       z: 100
       Rectangle {
-        visible: tab.grip
+        visible: tab.grip && !tab.inTitle
         anchors.centerIn: parent
         width: 40; height: 4; radius: 2
         color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, tabHover.hovered ? 0.7 : 0.4)
       }
       // литой язычок: основание темнее, лицо цветом акцента, блик, контур
       Item {
-        visible: !tab.grip
+        visible: !tab.grip && !tab.inTitle
         anchors.fill: parent
         Rectangle { x: 2; y: 3; width: parent.width; height: parent.height; radius: 6; color: Qt.rgba(0, 0, 0, 0.28) }
         Rectangle { anchors.fill: parent; radius: 6; color: Qt.darker(tab.accent, 1.35) }
