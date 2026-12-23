@@ -41,7 +41,10 @@ Item {
   // without an exclusion zone; updated by the FileView watcher further down.
   // флаг bar-off (omarchy-toggle-bar)
   property bool barOff: false
-  readonly property bool barHidden: barOff
+  // skin: райс со своей оболочкой (caelestia) рисует бар сам — наши панели убраны, пока он загружен (RiceHost.qml).
+  readonly property alias riceHost: riceHostObj
+  RiceHost { id: riceHostObj; bar: root; rice: root.riceLook.rice }
+  readonly property bool barHidden: barOff || riceHostObj.ready
   property string home: Quickshell.env("HOME")
   property string stateHome: home + "/.local/state"
   property string omarchyConfigDir: home + "/.config/omarchy"
@@ -1339,6 +1342,7 @@ Item {
   // one layout, and summoning the id routes through pickPanelSlot, which opens
   // the focused monitor's copy whichever surface was counted.
   function panelWidgetIdAt(region, index) {
+    if (riceHostObj.ready) return riceHostObj.item.panelWidgetIdAt(region, index)
     var slots = panelNavigationSlots(String(region || ""), null)
     var slot = slots[Math.round(Number(index)) - 1]
     return slot ? String(slot.moduleName || "") : ""
@@ -1428,6 +1432,7 @@ Item {
   }
 
   function summonBarWidget(pluginId) {
+    if (riceHostObj.ready) return riceHostObj.item.summonBarWidget(pluginId)
     var item = findPanelWidget(pluginId)
     if (!item || typeof item.open !== "function") return false
     item.open()
@@ -1435,6 +1440,7 @@ Item {
   }
 
   function hideBarWidget(pluginId) {
+    if (riceHostObj.ready) return riceHostObj.item.hideBarWidget(pluginId)
     var item = findPanelWidget(pluginId)
     if (!item || typeof item.close !== "function") return false
     item.close()
@@ -1442,6 +1448,7 @@ Item {
   }
 
   function isBarWidgetOpen(pluginId) {
+    if (riceHostObj.ready) return riceHostObj.item.isBarWidgetOpen(pluginId)
     var item = findPanelWidget(pluginId)
     return !!item && item.opened === true
   }
@@ -1916,7 +1923,7 @@ Item {
 
   // skin: форма frame — рамка по остальным краям экрана (ScreenBorder.qml).
   Variants {
-    model: root.skin.framed ? Quickshell.screens : []
+    model: root.skin.framed && !riceHostObj.ready ? Quickshell.screens : []
 
     delegate: Component {
       ScreenBorder {

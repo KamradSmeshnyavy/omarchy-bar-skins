@@ -1,0 +1,53 @@
+{
+  "note": "Caelestia: the bar on the left (its modules are set in Bar Tweaks and in its own settings)",
+  "note_ru": "Caelestia: бар слева (состав — в Bar Tweaks и в его настройках)",
+  "position": "left",
+  "centerAnchor": "omarchy.clock",
+  "layout": {
+    "left": [
+      {
+        "id": "kamradsmeshnyavy.menu"
+      },
+      {
+        "id": "omarchy.workspaces"
+      }
+    ],
+    "center": [
+      {
+        "id": "omarchy.clock",
+        "format": "ddd d MMM  HH:mm",
+        "weekStartDay": "monday"
+      }
+    ],
+    "right": [
+      {
+        "id": "omarchy.tray"
+      },
+      {
+        "id": "omarchy.indicators"
+      },
+      {
+        "id": "omarchy.system-update"
+      },
+      {
+        "id": "omarchy.agents"
+      },
+      {
+        "id": "omarchy.network"
+      },
+      {
+        "id": "omarchy.bluetooth"
+      },
+      {
+        "id": "omarchy.audio"
+      },
+      {
+        "id": "omarchy.power",
+        "showPercentage": false
+      },
+      {
+        "id": "omarchy.tailscale"
+      }
+    ]
+  }
+}

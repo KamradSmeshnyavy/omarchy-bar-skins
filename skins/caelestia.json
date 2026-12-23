@@ -1,0 +1,10 @@
+{
+  "note": "Caelestia: its own bar is drawn by the rice; this is the frame other panels merge into, and the fallback bar",
+  "note_ru": "Caelestia: бар рисует сам райс; это рамка, в которую вливаются остальные панели, и запасной бар",
+  "shape": "frame",
+  "height": 40,
+  "frameWidth": 10,
+  "radius": 25,
+  "background": "background",
+  "moduleStyle": "hover"
+}

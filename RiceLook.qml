@@ -13,7 +13,7 @@ QtObject {
 
   readonly property string path: Quickshell.env("HOME") + "/.config/omarchy/style.json"
   property var raw: ({})
-  readonly property var rices: ["vitreus", "glyph", "yami", "rumda", "surface", "cozytile", "bruteon", "unit3", "space", "crt", "modern", "quest", "room", "handheld", "fantasy", "angelos", "mono", "wired", "hex", "dotmatrix"]
+  readonly property var rices: ["vitreus", "glyph", "yami", "rumda", "surface", "cozytile", "bruteon", "unit3", "space", "crt", "modern", "quest", "room", "handheld", "fantasy", "angelos", "mono", "wired", "hex", "caelestia", "dotmatrix"]
   readonly property string rice: {
     var r = String(raw.rice || "")
     if (rices.indexOf(r) !== -1) return r
