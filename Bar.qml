@@ -1041,7 +1041,7 @@ Item {
       }
       // язычок внутри карточки у верхней кромки (xdg-popup не рисует за своими краями); у Vitreus (кроме Retro) —
       // тонкая ручка по центру, как у его карточек
-      readonly property bool grip: root.riceLook.liquid && root.riceLook.base !== "retro"
+      readonly property bool grip: (root.riceLook.liquid && root.riceLook.base !== "retro") || root.riceLook.rice === "caelestia"
       Rectangle {
         visible: ptab.grip
         anchors.centerIn: parent
@@ -1135,7 +1135,7 @@ Item {
       readonly property color accent: Commons.Color.accent
       readonly property color line: root.skin.borderWidth > 0 ? root.skin.borderColor : Commons.Color.popups.border
       // у Vitreus (кроме Retro) — тонкая ручка по центру верхней кромки, как у его карточек; иначе литой язычок
-      readonly property bool grip: root.riceLook.liquid && root.riceLook.base !== "retro"
+      readonly property bool grip: (root.riceLook.liquid && root.riceLook.base !== "retro") || root.riceLook.rice === "caelestia"
       // панель сама просит ручку в строке заголовка (HEX, modules/HxPop.qml): «::» справа её цветом и шрифтом
       readonly property var inTitle: owner && owner.popGrip ? owner.popGrip : null
       x: inTitle ? card.width - width - 2 : grip ? (card.width - width) / 2 : 24; y: inTitle ? 1 : grip ? 4 : -11

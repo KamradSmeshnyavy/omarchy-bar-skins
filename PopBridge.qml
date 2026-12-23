@@ -45,8 +45,10 @@ Scope {
       readonly property real bw: Math.max(1, Border.left(spec))
       readonly property color fill: Commons.Color.popups.background
       // один цвет стыка: контур карточки целиком перекрашивается в контур бара (если он есть), иначе — свой
-      readonly property bool barLine: bar.skin.borderWidth > 0
-      readonly property color line: barLine ? bar.skin.borderColor : Commons.Color.popups.border
+      // Caelestia контуров не знает: карточка — та же поверхность, что рамка
+      readonly property bool plain: bar.skin.borderWidth <= 0 && bar.riceLook.rice === "caelestia"
+      readonly property bool barLine: bar.skin.borderWidth > 0 || plain
+      readonly property color line: plain ? fill : barLine ? bar.skin.borderColor : Commons.Color.popups.border
       readonly property real r: Style.cornerRadius
       readonly property real f: 12
       readonly property real ext: 3
