@@ -341,10 +341,12 @@ Item {
 
     Rectangle {
       anchors.fill: parent
-      color: pop.pal.bg
-      border { width: 1; color: pop.pal.accent }
+      // заливку, контур и стык с баром рисует облик окон (PopSkin.qml)
+      readonly property bool fused: pop.module.popFused
+      color: fused ? "transparent" : pop.pal.bg
+      border { width: fused ? 0 : 1; color: pop.pal.accent }
       // верх — продолжение строки статуса
-      Rectangle { x: 1; y: 0; width: parent.width - 2; height: 1; color: pop.pal.accent }
+      Rectangle { visible: !parent.fused; x: 1; y: 0; width: parent.width - 2; height: 1; color: pop.pal.accent }
 
       PanelKeyCatcher {
         id: keys

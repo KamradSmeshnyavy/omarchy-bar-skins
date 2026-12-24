@@ -16,6 +16,7 @@ import "modules" as Mods
 //   handheld  — при наведении — перевёрнутая клетка цветом фона экрана 25 % (строка статуса консоли);
 //   fantasy   — при наведении — клетка цветом onAccent 25 % (строка редактора фэнтези-консоли);
 //   angelos   — при наведении — кнопка Win98 angelOS (его PxButton): контур, светлая фаска сверху-слева, тёмная снизу-справа;
+//   modern    — матовая пилюля во всю высоту (фон 60 %, тонкая окантовка), при наведении плотнее;
 //   mono      — тёмная пилюля MonoIsland (#1e1e20, 22 px, углы 5), как у модулей Mono; при наведении светлее;
 //   wired     — при наведении — клетка цветом текста 10 % во всю высоту (его waybar);
 //   hex       — черта слева цветом рамок, как «│» между показателями HEX, при наведении — клетка того же цвета;
@@ -48,7 +49,7 @@ Item {
 
   // ── поля и перекраска ──
   readonly property var pads: ({
-    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5], quest: [12, 12], room: [6, 6], handheld: [4, 4], fantasy: [4, 4], angelos: [5, 5], mono: [9, 9], wired: [10, 10], hex: [8, 7],
+    bruteon: [9, 12], rumda: [8, 8], surface: [12, 12], cozytile: [8, 30], unit3: [9, 8], space: [5, 5], crt: [5, 5], quest: [12, 12], room: [6, 6], handheld: [4, 4], fantasy: [4, 4], angelos: [5, 5], mono: [9, 9], wired: [10, 10], hex: [8, 7], modern: [9, 9],
     yami: [6, 6], vitreus: [6, 6], glyph: [6, 6], dotmatrix: [6, 6]
   })
   readonly property real padStart: !pads[rice] ? 0 : separators ? pads[rice][0] : 8
@@ -82,6 +83,15 @@ Item {
     anchors.fill: parent
     look: dress.separators ? "dark" : "glass"
     hovered: dress.hot
+  }
+  // Modern: такая же матовая пилюля, как у его ModernModule
+  Rectangle {
+    visible: dress.rice === "modern"
+    anchors.fill: parent
+    radius: 10
+    color: dress.a(dress.bg, dress.hot ? 0.8 : 0.6)
+    border.width: 1
+    border.color: dress.a(dress.fg, 0.14)
   }
   Mods.BruteTile {
     visible: dress.rice === "bruteon"

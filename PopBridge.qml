@@ -17,7 +17,40 @@ Scope {
   // карточку утащили за язычок — она больше не у бара
   // утащенная за язычок карточка сливается только с той кромкой, у которой её отпустили (popCard.edge)
   // стеклянные основы Vitreus сливает с баром само стекло карточки (PopDress.qml) — мост не нужен
-  readonly property bool want: bar.mergePopups && !bar.riceLook.glass && !(bar.riceLook.liquid && bar.riceLook.base === "uwu") && bar.popCard !== null && (bar.popDetached === null || !!bar.popCard.edge) && screen && bar.popCard.screen === String(screen.name)
+  readonly property bool want: bar.mergePopups && !bar.popLook.on && !bar.riceLook.glass && !(bar.riceLook.liquid && bar.riceLook.base === "uwu") && bar.popCard !== null && (bar.popDetached === null || !!bar.popCard.edge) && screen && bar.popCard.screen === String(screen.name)
+
+  // Облик райса (PopLook): панели (KeyboardPanel) рисуют стык сами (PopSkin.qml), а меню — xdg-окно не шире карточки,
+  // его шейка и контур — здесь, поверх (popCard.menu ставит Bar.attachPopupTab).
+  LazyLoader {
+    active: root.bar.popLook.on && root.bar.popCard !== null && root.bar.popCard.menu === true && root.screen && root.bar.popCard.screen === String(root.screen.name)
+    PanelWindow {
+      id: nk
+      screen: root.screen
+      // меню сменилось панелью — окно ещё живёт один проход, а popCard уже без host
+      readonly property var card: root.bar.popCard && root.bar.popCard.menu ? root.bar.popCard : null
+      visible: true
+      anchors { top: true; bottom: true; left: true; right: true }
+      exclusionMode: ExclusionMode.Ignore
+      color: "transparent"
+      surfaceFormat.opaque: false
+      mask: Region {}
+      WlrLayershell.namespace: "omarchy-bar-bridge"
+      WlrLayershell.layer: WlrLayer.Overlay
+      WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+      PopShape {
+        anchors.fill: parent
+        look: root.bar.popLook
+        part: "neck"
+        edge: nk.card ? nk.card.edge : ""
+        host: nk.card ? nk.card.host.rect : Qt.rect(0, 0, 0, 0)
+        hostRadius: nk.card ? nk.card.host.radius : 0
+        card: nk.card ? Qt.rect(nk.card.x, nk.card.y, nk.card.width, nk.card.height) : Qt.rect(0, 0, 0, 0)
+        title: nk.card ? nk.card.title : ""
+        opacity: 0
+        NumberAnimation on opacity { to: 1; duration: 140 * root.bar.riceLook.motion; easing.type: Easing.OutCubic }
+      }
+    }
+  }
 
   // Окно создаётся заново на каждое открытие: новый слой Overlay ложится выше карточки, открытой перед ним
   // (заранее созданное окно Hyprland держал под ней).

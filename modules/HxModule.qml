@@ -389,6 +389,7 @@ Item {
 
   // ── панель ── создаётся при первом клике и остаётся; бар закрывает её через close(), когда открывается чужая
   property bool popOpen: false
+  property bool popFused: false   // фон и рамку панели рисует облик окон райса (ставит PopSkin.qml)
   readonly property var popGrip: ({ pal: pal, height: pal.size + 8 })   // ручка панели — «::» в её заголовке (Bar.qml, popTabComponent)
   function close() { popOpen = false }
   function togglePop() { popLoader.active = true; popOpen = !popOpen; if (popOpen && bar) bar.hideTooltip(root) }

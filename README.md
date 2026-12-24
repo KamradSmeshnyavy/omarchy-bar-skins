@@ -163,6 +163,30 @@ on an empty workspace, the pinned apps of the Omarchy dock (`omarchy dock pin <i
 skin has `"compact": "empty"` + `"compactModules": "taskbar"`, so on an empty workspace the bar shrinks into a centred
 pill with that module only.
 
+## Module windows
+
+Windows of the modules (sound, network, Bluetooth, power, tray menus…) grow out of the bar as one shape with it, in the look
+of the current rice. Full-width bars are joined along the edge; islands, pills and floating bars open into the window.
+
+| Rice | Window |
+|---|---|
+| Quest | dialogue box out of the module's own window: light frame, stepped corners, opens in jerks |
+| Handheld, Fantasy | the bar goes on as the title strip, the screen is under it |
+| Cozy Room | a paper note taped to the shelf; the text is recoloured to ink (`shaders/popink.frag`) |
+| HEX, Retro CRT | one straight line round the bar and the window, the name cut into the border |
+| Unit-3, Yami, Wired | straight joint: ticks at the far corners / the bar's outline goes on / no outline |
+| AngelOS | Win98 window: bevel and a pink title |
+| DOT-MATRIX | soft joint, dotted outline |
+| Bruteon | grows out of the island with its hard shadow; the header is the module's pastel tile |
+| surface, Mono, Modern | grows out of the module's pill |
+| Space, Rumda, Cozytile, Glyph | the outline and corners of their bar |
+| any other skin | shape, colours, outline and shadow of the skin |
+
+Switching between modules of one section flows the window over from the old one. Drag it by the grip; dropped near an edge
+it can join (the bar, any edge of a frame) it sticks there, near an island or a pill it goes back to its module; double click
+on the grip — back to the bar. Vitreus and Caelestia draw their windows themselves. `"mergePopups": false` in the skin
+switches all of this off.
+
 ## Files
 
 | File | |
@@ -172,6 +196,7 @@ pill with that module only.
 | `SkinIsland.qml` | islands under sections |
 | `SkinWorkspaces.qml` | workspaces widget that replaces `omarchy.workspaces` in this bar |
 | `modules/` | custom QML modules for the `dotmatrix` layout (`DotMatrixMark`, `ActiveAppIcon`, `BatteryGauge`, `DotClock`, `PrivacyLed`) and for any layout: `RunCat` (a pixel cat that runs faster as CPU load rises), `CpuRamRings` (radial CPU / RAM), `CavaDots` (8×5 dot spectrum, only while music plays), `FocusTimer` (pomodoro: click — start / pause, right click — reset, wheel — ±5 min; state survives a shell restart) — put them on the bar from Customizer → Bar Widgets → Not on the bar; the tray, Wi-Fi, Bluetooth and sound in the layout are DOT-MATRIX clones of the Omarchy widgets, `kamradsmeshnyavy.{tray,network,bluetooth,audio}` |
+| `PopLook.qml`, `PopSkin.qml`, `PopShape.qml`, `PopShape.js`, `PopBridge.qml` | module windows: look per rice, the window under the card, drawing, outline geometry, the joint of tray menus |
 | `skins/`, `layouts/` | presets |
 | `UPSTREAM.md` | stock `omarchy.bar` docs: widget catalogue, custom modules |
 

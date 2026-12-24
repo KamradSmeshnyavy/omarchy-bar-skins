@@ -8,6 +8,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "BarModel.js" as BarModel
+import "PopShape.js" as PopGeo
 
 Item {
   id: root
@@ -49,7 +50,16 @@ Item {
   // за краем экрана.
   readonly property bool ownBarWanted: riceLookObj.known && !riceHostObj.owns
   property bool ownBar: false
-  onOwnBarWantedChanged: Qt.callLater(function() { root.ownBar = root.ownBarWanted })
+  // Открытое окно модуля закрываем до смены бара: его владелец исчезнет вместе с баром и сам о себе уже не сообщит —
+  // в рамке остался бы разрыв под стык.
+  onOwnBarWantedChanged: {
+    var o = activePopout
+    if (o && typeof o.close === "function") o.close()
+    activePopout = null
+    popCard = null
+    popDetached = null
+    Qt.callLater(function() { root.ownBar = root.ownBarWanted })
+  }
   property string home: Quickshell.env("HOME")
   property string stateHome: home + "/.local/state"
   property string omarchyConfigDir: home + "/.config/omarchy"
@@ -86,7 +96,10 @@ Item {
   property color themeForeground: skin.textColor
   property color themeContrastForeground: Commons.Color.background
   property color transparentForeground: skin.textColor
-  property color foreground: themeForeground
+  // Текст панелей модулей. У баров с перевёрнутыми цветами (Handheld, Fantasy) текст бара — цвет фона окна: берём текст окон.
+  // Имя bar.foreground — для панелей; сами модули красятся barForeground.
+  property color foreground: Math.abs(lum(themeForeground) - lum(Commons.Color.popups.background)) < 0.12 ? Commons.Color.popups.text : themeForeground
+  function lum(c) { return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b }
   // skin: явный цвет текста скина сильнее подобранного под обои (стоковый transparent).
   property color barForeground: useTransparentForeground && !skin.hasCustomText ? transparentForeground : themeForeground
   property bool foregroundAnimationEnabled: true
@@ -103,6 +116,9 @@ Item {
   // skin: активный райс — чужие модули надевают его облик (RiceLook.qml, RiceDress.qml в ModuleSlot).
   RiceLook { id: riceLookObj }
   readonly property var riceLook: riceLookObj
+  // skin: облик окон модулей в стиле райса — растут из бара, острова или модуля (PopLook.qml, PopSkin.qml, PopShape.qml).
+  PopLook { id: popLookObj; bar: root }
+  readonly property var popLook: popLookObj
 
   // skin: compact — бар сжимается, когда на workspace одно окно / полноэкранное /
   // всегда (skin.compactMode). Решается на каждый монитор в BarPanel.
@@ -350,6 +366,7 @@ Item {
       _requestPopout: function(owner) { root.requestPluginPopout(key, owner) },
       _releasePopout: function(owner) { root.releasePluginPopout(key, owner) },
       _notePopoutCard: function(card) { root.notePopoutCard(card) },
+      _popoutCardFor: function(owner) { return root.popoutCardFor(owner) },
       _switchPanelFrom: function(owner, direction) { return root.switchPanelFrom(owner, direction) },
       _targetBelongsToWindow: function(target, window) { return root.targetBelongsToWindow(target, window) },
       _moduleWidgets: function(requestedId) {
@@ -851,6 +868,20 @@ Item {
     onLoaded: { try { var d = JSON.parse(text()); root.popPlaces = d && typeof d === "object" ? d : {} } catch (e) { root.popPlaces = {} } }
     onLoadFailed: root.popPlaces = {}
   }
+  // К какой кромке окно может прирасти: у рамки — к любой, у бара — к его. У островов и модулей-пилюль сплошной полосы
+  // нет: окно, поднесённое к бару, возвращается к своему модулю (popNearHome).
+  function popEdgeOk(e) {
+    if (root.popLook.on && root.popLook.st.host !== "bar") return root.skin.framed && e !== root.position
+    return (root.mergePopups || root.popLook.on) && (root.skin.framed || e === root.position)
+  }
+  function popNearHome(dist) { return root.popLook.on && root.popLook.st.host !== "bar" && Math.abs(dist) < 32 }
+  // Запомненное место окна. Прижатое к кромке, которой у этого райса нет (рамка экрана есть не у всех), — не в счёт:
+  // окно откроется у своей кнопки.
+  function popPlaceOf(key) {
+    var p = key ? root.popPlaces[key] : null
+    if (p && p.edge && root.popLook.on && !popEdgeOk(p.edge)) return null
+    return p || null
+  }
   function savePopPlace(key, place) {
     if (!key) return
     var o = Object.assign({}, root.popPlaces)
@@ -873,6 +904,87 @@ Item {
     }
     return null
   }
+  // ── Из чего растёт окно (PopLook.st.host) ──
+  // окно бара — полоска у края: точка окна → точка экрана
+  // (у рамки экрана окно бокового бара начинается ниже верхней планки — отсюда половина разницы вдоль бара)
+  function popOff(win, scr) {
+    if (!scr) return Qt.point(0, 0)
+    var dx = scr.width - win.width, dy = scr.height - win.height
+    return root.vertical ? Qt.point(root.position === "right" ? dx : 0, dy / 2) : Qt.point(dx / 2, root.position === "bottom" ? dy : 0)
+  }
+  // Поставить меню (PopupCard) левым верхним углом в p — точку окна бара. Стоковый PopupCard на каждый пересчёт якоря
+  // пишет rect.x / rect.y; перебивать их нельзя — пересчёт пойдёт по кругу. Поэтому сдвиг — размером якоря: угол меню =
+  // его правый нижний угол минус размер меню.
+  function popAim(pc, p) {
+    var a = pc.anchor, w = Math.round(p.x) - a.rect.x + pc.implicitWidth, h = Math.round(p.y) - a.rect.y + pc.implicitHeight
+    a.edges = Edges.Bottom | Edges.Right
+    a.gravity = Edges.Top | Edges.Left
+    if (a.rect.width !== w) a.rect.width = w
+    if (a.rect.height !== h) a.rect.height = h
+  }
+  function popUnaim(pc) {
+    var a = pc.anchor
+    a.edges = Edges.Top | Edges.Left
+    a.gravity = Edges.Bottom | Edges.Right
+    a.rect.width = 1; a.rect.height = 1
+  }
+  function popAt(pc) {
+    var a = pc.anchor
+    return a.gravity === (Edges.Top | Edges.Left) ? Qt.point(a.rect.x + a.rect.width - pc.implicitWidth, a.rect.y + a.rect.height - pc.implicitHeight) : Qt.point(a.rect.x, a.rect.y)
+  }
+  // { rect — прямоугольник на экране, radius — его скругление, inner — от края экрана до внутренней кромки, over — окно
+  // может выступать за его края }; edge — кромка, к которой карточку прижали руками ("" — у своей кнопки)
+  function popHostFor(item, scr, edge) {
+    var sw = scr ? scr.width : 0, sh = scr ? scr.height : 0, e = edge || root.position, v = root.vertical
+    function done(r, radius, over) {
+      return { rect: r, radius: radius, over: over, inner: e === "left" ? r.x + r.width : e === "top" ? r.y + r.height : e === "right" ? sw - r.x : sh - r.y }
+    }
+    var fw = root.skin.framed ? root.skin.frameWidth : 0
+    if (e !== root.position) {
+      return done(e === "left" ? Qt.rect(0, fw, fw, sh - 2 * fw) : e === "right" ? Qt.rect(sw - fw, fw, fw, sh - 2 * fw)
+        : e === "top" ? Qt.rect(fw, 0, sw - 2 * fw, fw) : Qt.rect(fw, sh - fw, sw - 2 * fw, fw), fw ? root.skin.frameRadius : 0, false)
+    }
+    var win = item ? item.QsWindow.window : null, host = item ? skinHostOf(item) : null
+    if (!win || !host) {
+      var b = root.barSize
+      return done(e === "left" ? Qt.rect(0, 0, b, sh) : e === "right" ? Qt.rect(sw - b, 0, b, sh) : e === "top" ? Qt.rect(0, 0, sw, b) : Qt.rect(0, sh - b, sw, b), 0, false)
+    }
+    var off = popOff(win, scr)
+    function at(o) { var p = o.mapToItem(win.contentItem, 0, 0); return Qt.rect(p.x + off.x, p.y + off.y, o.width, o.height) }
+    var want = edge ? "bar" : root.popLook.st.host
+    if (want === "island") {
+      var c = item.mapToItem(win.contentItem, item.width / 2, item.height / 2)
+      var isle = findIn(host, function(o) {
+        if (o.spanStart === undefined || o.skin === undefined || !o.visible || !(o.width > 0)) return false
+        var p = o.mapFromItem(win.contentItem, c.x, c.y)
+        return p.x >= 0 && p.y >= 0 && p.x <= o.width && p.y <= o.height
+      }, 0)
+      if (isle) return done(at(isle), isle.radius, true)
+      if (root.skin.islandShape(host.skinShape)) want = "slot"
+    }
+    if (want === "slot") {
+      for (var s = item; s && s !== host; s = s.parent) {
+        if (s.moduleName === undefined || s.region === undefined) continue
+        var r = at(s), t = root.popLook.st.thick || root.barSize
+        r = v ? Qt.rect(r.x + (r.width - t) / 2, r.y, t, r.height) : Qt.rect(r.x, r.y + (r.height - t) / 2, r.width, t)
+        return done(r, Math.min(root.popLook.st.r, t / 2, (v ? r.height : r.width) / 2), true)
+      }
+    }
+    var body = at(host)
+    if (fw) body = v ? Qt.rect(body.x, fw, body.width, sh - 2 * fw) : Qt.rect(fw, body.y, sw - 2 * fw, body.height)
+    return done(body, fw ? root.skin.frameRadius : root.skin.radiusFor(v ? body.width : body.height, host.skinShape), false)
+  }
+  // место под контур и полосу заголовка: рамка карточки остаётся прозрачной, её рисует PopShape
+  function popBorder(edge) {
+    var st = root.popLook.st, b = Math.max(1, st.bw), h = st.head ? st.head.h + (st.head.inset || 0) : 0
+    var low = edge === "bottom" && !(st.head && st.head.up)
+    return { color: "transparent", gradient: { colors: [], angle: 0, enabled: false },
+      widths: { top: Math.max(b, low ? b : h), right: b, bottom: Math.max(b, low ? h : b), left: b } }
+  }
+  function popDressing(host, name) {
+    for (var i = 0; host && host.children && i < host.children.length; i++) if (host.children[i].objectName === name) return host.children[i]
+    return null
+  }
   function attachPopTab(owner, key) {
     if (!owner || root.activePopout !== owner) return
     var kp = findIn(owner, function(o) { return o !== owner && o.cardOrigin !== undefined && o.anchorItem !== undefined && o.contentItem !== undefined }, 0)
@@ -882,23 +994,27 @@ Item {
     // стеклянные основы Vitreus: карточка — жидкое стекло одним куском с баром, «капля» из кнопки (PopDress.qml)
     // (contentItem у KeyboardPanel — его содержимое, а не корень окна: одёжку кладём рядом с карточкой)
     var host = card.parent
-    if ((root.riceLook.glass || (root.riceLook.liquid && root.riceLook.base === "uwu")) && host && host.children) {
-      var dressed = false
-      for (var di = 0; di < host.children.length; di++) if (host.children[di].objectName === "omarchyPopDress") dressed = true
-      if (!dressed) popDressComponent.createObject(host, { kp: kp, card: card, bar: root, owner: owner })
-    }
-    for (var i = 0; i < card.children.length; i++) if (card.children[i].objectName === "omarchyPopTab") return
+    var glassy = root.riceLook.glass || (root.riceLook.liquid && root.riceLook.base === "uwu")
+    // облик сменился (другой райс) — прежнюю одёжку снять: обе правят одни и те же свойства карточки
+    var stale = popDressing(host, glassy ? "omarchyPopSkin" : "omarchyPopDress")
+    if (stale && (glassy || root.popLook.on)) stale.destroy()
+    if (glassy && !popDressing(host, "omarchyPopDress")) popDressComponent.createObject(host, { kp: kp, card: card, bar: root, owner: owner })
+    if (!glassy && root.popLook.on && !popDressing(host, "omarchyPopSkin")) popSkinComponent.createObject(host, { kp: kp, card: card, bar: root, owner: owner, key: popKeyOf(kp.anchorItem, key) })
+    if (popDressing(card, "omarchyPopTab")) return
     // ключ места — имя модуля бара, у которого открыта панель (слот над anchorItem), иначе плагин / тип владельца
-    for (var a = kp.anchorItem, n = 0; a && n < 12; a = a.parent, n++)
-      if (typeof a.moduleName === "string" && a.moduleName) { key = a.moduleName; break }
+    key = popKeyOf(kp.anchorItem, key)
     var tab = popTabComponent.createObject(card, { kp: kp, card: card, owner: owner, key: key || "" })
-    var p = key ? root.popPlaces[key] : null
+    var p = popPlaceOf(key)
     if (tab && p && kp.screen && p.screen === String(kp.screen.name)) tab.placeAt(p)
   }
   // Меню-всплывашки (PopupCard из qs.Ui: меню трея, календарь, погода…) — это xdg-popup бара, они сами не сообщают,
   // где карточка. Её место — прямоугольник якоря в окне бара (оно во весь экран, т. е. это px экрана) и размер окна.
   // Язычок тот же: тянут — окно меню переезжает (якорь переставляется после расчёта самого PopupCard), у кромки
   // рамки / бара прилипает и сливается мостом, место запоминается (pop-places.json).
+  function popKeyOf(item, key) {
+    for (var a = item, n = 0; a && n < 12; a = a.parent, n++) if (typeof a.moduleName === "string" && a.moduleName) return a.moduleName
+    return key || ""
+  }
   function attachPopupTab(owner, key) {
     function isPc(o) { return o.triggerMode !== undefined && o.anchorItem !== undefined && o.popupScreen !== undefined && o.anchor !== undefined }
     // у владельца может быть несколько меню (у трея — меню значка и управление значками): берём открытое
@@ -907,11 +1023,11 @@ Item {
     // contentItem у PopupCard переопределён (список содержимого) — карточку ищем от самого окна
     var card = findIn(pc, function(o) { return o !== pc && o.borderSpec !== undefined && o.contentTopInset !== undefined }, 0)
     if (!card) return
-    for (var i = 0; i < card.children.length; i++) if (card.children[i].objectName === "omarchyPopTab") return
-    for (var a = pc.anchorItem, n = 0; a && n < 12; a = a.parent, n++)
-      if (typeof a.moduleName === "string" && a.moduleName) { key = a.moduleName; break }
+    if (popDressing(card, "omarchyPopTab")) return
+    key = popKeyOf(pc.anchorItem, key)
+    if (root.popLook.on && !popDressing(card, "omarchyPopFill")) popFillComponent.createObject(card, { pc: pc, card: card, owner: owner, key: key })
     var tab = popupTabComponent.createObject(card, { pc: pc, card: card, owner: owner, key: key || "" })
-    var p = key ? root.popPlaces[key] : null
+    var p = popPlaceOf(key)
     if (tab && p && pc.popupScreen && p.screen === String(pc.popupScreen.name)) tab.placeAt(p)
     else if (tab) tab.publish()
   }
@@ -933,14 +1049,22 @@ Item {
       readonly property real ph: pc ? pc.implicitHeight : 0
       readonly property color accent: Commons.Color.accent
       readonly property color line: root.skin.borderWidth > 0 ? root.skin.borderColor : Commons.Color.popups.border
-      x: grip ? ((card ? card.width : 0) - width) / 2 : 24; y: 2
+      x: grip ? ((card ? card.width : 0) - width) / 2 : 24; y: root.popLook.on && root.popLook.tile ? 15 : 2
       width: grip ? 64 : 78; height: 14
       z: 100
       function inset(e) { return e === root.position ? root.barSize : root.skin.framed ? root.skin.frameWidth : 0 }
+      function off() { return pc.anchorWindow ? root.popOff(pc.anchorWindow, pc.popupScreen) : Qt.point(0, 0) }
+      function aim() { var o = off(); root.popAim(pc, Qt.point(at.x - o.x, at.y - o.y)) }
       // сообщить мосту, где карточка (у кнопки — где её поставил PopupCard)
       function publish() {
         if (!pc || !pc.open) return
-        var r = placed ? Qt.rect(at.x, at.y, pw, ph) : Qt.rect(pc.anchor.rect.x, pc.anchor.rect.y, pw, ph)
+        var o = off(), q = root.popAt(pc)
+        var r = placed ? Qt.rect(at.x, at.y, pw, ph) : Qt.rect(q.x + o.x, q.y + o.y, pw, ph)
+        if (root.popLook.on) {
+          root.popCard = { menu: true, title: root.popLook.title(key), host: root.popHostFor(pc.anchorItem, pc.popupScreen, placed ? edge : ""),
+            screen: pc.popupScreen ? String(pc.popupScreen.name) : "", x: r.x, y: r.y, width: r.width, height: r.height, edge: placed ? edge : root.position }
+          return
+        }
         root.popCard = { screen: pc.popupScreen ? String(pc.popupScreen.name) : "", x: r.x, y: r.y, width: r.width, height: r.height, edge: placed ? edge : "" }
         if (placed && !edge) root.popCard = null
       }
@@ -952,17 +1076,18 @@ Item {
       // а Connections ниже поставит его на at)
       function remap() {
         if (!pc || !pc.open) return
-        if (placed) { pc.anchor.rect.x = Math.round(at.x); pc.anchor.rect.y = Math.round(at.y) }
+        if (placed) aim()
         var c = card
         pc.visible = false
         Qt.callLater(function() { if (pc) pc.visible = Qt.binding(function() { return pc.open || c.opacity > 0 }) })
       }
       function snapTo(best) {
-        var p = at
-        if (best === "left") p = Qt.point(inset("left") + 6, p.y)
-        else if (best === "right") p = Qt.point(sw - inset("right") - pw - 6, p.y)
-        else if (best === "top") p = Qt.point(p.x, inset("top") + 6)
-        else if (best === "bottom") p = Qt.point(p.x, sh - inset("bottom") - ph - 6)
+        var p = at, g = root.popLook.on ? Math.max(root.popLook.st.gap, root.popLook.st.j) : 6
+        function ins(e) { return root.popLook.on ? root.popHostFor(pc.anchorItem, pc.popupScreen, e).inner : inset(e) }
+        if (best === "left") p = Qt.point(ins("left") + g, p.y)
+        else if (best === "right") p = Qt.point(sw - ins("right") - pw - g, p.y)
+        else if (best === "top") p = Qt.point(p.x, ins("top") + g)
+        else if (best === "bottom") p = Qt.point(p.x, sh - ins("bottom") - ph - g)
         edge = best
         moveTo(p)
       }
@@ -976,7 +1101,8 @@ Item {
       function finish() {
         var d = { left: at.x - inset("left"), right: sw - inset("right") - (at.x + pw),
                   top: at.y - inset("top"), bottom: sh - inset("bottom") - (at.y + ph) }
-        function ok(e) { return root.mergePopups && (root.skin.framed || e === root.position) }
+        function ok(e) { return root.popEdgeOk(e) }
+        if (root.popNearHome(d[root.position])) { home(); root.savePopPlace(key, null); return }   // у пилюль сплошной полосы нет
         var best = "", bd = 32
         for (var e in d) if (ok(e) && Math.abs(d[e]) < bd) { bd = Math.abs(d[e]); best = e }
         snapTo(best)
@@ -1025,13 +1151,14 @@ Item {
         placed = false
         edge = ""
         if (root.popDetached === owner) root.popDetached = null
+        if (!root.popLook.on) root.popUnaim(pc)
         remap()
       }
       // PopupCard пересчитывает якорь при каждом показе / смене размера — утащенное меню возвращаем на его место
       Connections {
         target: ptab.pc ? ptab.pc.anchor : null
         function onAnchoring() {
-          if (ptab.placed) { ptab.pc.anchor.rect.x = Math.round(ptab.at.x); ptab.pc.anchor.rect.y = Math.round(ptab.at.y) }
+          if (ptab.placed) ptab.aim()
           Qt.callLater(ptab.publish)
         }
       }
@@ -1041,17 +1168,18 @@ Item {
         function onOpenChanged() {
           if (ptab.pc.open) return
           if (root.popDetached === ptab.owner) root.popDetached = null
+          if (ptab.placed && !root.popLook.on) root.popUnaim(ptab.pc)
           ptab.destroy()
         }
       }
       // язычок внутри карточки у верхней кромки (xdg-popup не рисует за своими краями); у Vitreus (кроме Retro) —
       // тонкая ручка по центру, как у его карточек
-      readonly property bool grip: (root.riceLook.liquid && root.riceLook.base !== "retro") || root.riceLook.rice === "caelestia"
+      readonly property bool grip: (root.riceLook.liquid && root.riceLook.base !== "retro") || root.riceLook.rice === "caelestia" || root.popLook.on
       Rectangle {
         visible: ptab.grip
         anchors.centerIn: parent
         width: 40; height: 4; radius: 2
-        color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.45)
+        color: root.popLook.grip(0.45)
       }
       Item {
         visible: !ptab.grip
@@ -1077,8 +1205,8 @@ Item {
           property point grab
           onActiveChanged: {
             if (active) {
-              var r = ptab.pc.anchor.rect
-              ptab.at = Qt.point(r.x, r.y)
+              var r = root.popAt(ptab.pc), ro = ptab.off()
+              ptab.at = Qt.point(r.x + ro.x, r.y + ro.y)
               ptab.placed = true
               ptab.edge = ""
               root.popDetached = ptab.owner
@@ -1098,6 +1226,67 @@ Item {
   Component {
     id: popDressComponent
     PopDress {}
+  }
+  Component {
+    id: popSkinComponent
+    PopSkin {}
+  }
+  // Облик райса у меню (PopupCard — xdg-окно ровно по карточке): заливка и украшения внутри окна, шейка — PopBridge
+  Component {
+    id: popFillComponent
+    Item {
+      id: pf
+      objectName: "omarchyPopFill"
+      property var pc
+      property var card
+      property var owner
+      property string key: ""
+      readonly property bool on: root.popLook.on
+      readonly property var st: root.popLook.st
+      readonly property var pub: root.popCard && root.popCard.menu && root.activePopout === owner ? root.popCard : null
+      anchors.fill: parent
+      z: -1
+      visible: on
+      PopShape {
+        anchors.fill: parent
+        look: root.popLook
+        part: "card"
+        edge: pf.pub ? pf.pub.edge : ""
+        host: pf.pub && pf.pub.edge !== "" ? Qt.rect(pf.pub.host.rect.x - pf.pub.x, pf.pub.host.rect.y - pf.pub.y, pf.pub.host.rect.width, pf.pub.host.rect.height) : Qt.rect(0, 0, 0, 0)
+        hostRadius: pf.pub ? pf.pub.host.radius : 0
+        card: Qt.rect(0, 0, pf.width, pf.height)
+        key: pf.key
+        title: root.popLook.title(pf.key)
+      }
+      // место у кнопки: вдоль бара — чтобы стык лёг ровно, поперёк — с шейкой
+      function settle() {
+        var a = pc.anchorItem, win = pc.anchorWindow, scr = pc.popupScreen
+        if (!on || !a || !win || !scr || root.popDetached === owner) return
+        var h = root.popHostFor(a, scr, ""), off = root.popOff(win, scr), v = root.vertical, w = pc.implicitWidth, t = pc.implicitHeight
+        var c = a.mapToItem(win.contentItem, a.width / 2, a.height / 2), g = h.over ? st.gap : Math.max(st.gap, st.j)
+        var mid = pc.centerOnBar ? (v ? scr.height : scr.width) / 2 : v ? c.y + off.y : c.x + off.x
+        var u = PopGeo.place(mid - (v ? t : w) / 2, v ? t : w, v ? h.rect.y : h.rect.x, v ? h.rect.y + h.rect.height : h.rect.x + h.rect.width, h.radius, st, h.over, v ? scr.height : scr.width)
+        var x = v ? (root.position === "left" ? h.inner + g : scr.width - h.inner - g - w) : u
+        var y = v ? u : (root.position === "top" ? h.inner + g : scr.height - h.inner - g - t)
+        root.popAim(pc, Qt.point(x - off.x, y - off.y))
+      }
+      onOnChanged: if (!on) root.popUnaim(pc)
+      Connections { target: pf.pc ? pf.pc.anchor : null; function onAnchoring() { pf.settle() } }
+      Component { id: pfInk; ShaderEffect { fragmentShader: Qt.resolvedUrl("shaders/popink.frag.qsb"); property color ink: root.popLook.room.paperink; property color paper: root.popLook.room.paper } }
+      Component.onCompleted: {
+        var p = pc, me = pf
+        p.borderSpec = Qt.binding(function() { return me.on ? root.popBorder(root.position) : Border.surfaceSpec("popups", "border", Commons.Color.popups.border, Math.max(1, Style.space(2))) })
+        card.color = Qt.binding(function() { return me.on ? "transparent" : Commons.Color.popups.background })
+        // держатель содержимого — родитель первого элемента меню (contentItem у PopupCard — список). Перебирать детей
+        // карточки и включать им слой нельзя: слой сам добавляет в карточку детей, перебор не кончится.
+        var first = p.contentItem && p.contentItem.length ? p.contentItem[0] : null, hold = first ? first.parent : null
+        if (hold && hold !== card) {
+          hold.layer.effect = pfInk
+          hold.layer.enabled = Qt.binding(function() { return me.on && me.st.paper })
+        }
+        settle()
+      }
+    }
   }
   Component {
     id: popTabComponent
@@ -1122,11 +1311,12 @@ Item {
       function snap(best) {
         var c = card, w = kp.screen ? kp.screen.width : kp.width, h = kp.screen ? kp.screen.height : kp.height
         // стекло Vitreus сливается с кромкой само (PopDress) — вплотную; иначе зазор под мост
-        var g = root.riceLook.glass || root.riceLook.base === "uwu" ? 0 : 6
-        if (best === "left") c.x = inset("left") + g
-        else if (best === "right") c.x = w - inset("right") - c.width - g
-        else if (best === "top") c.y = inset("top") + g
-        else if (best === "bottom") c.y = h - inset("bottom") - c.height - g
+        var on = root.popLook.on, g = on ? root.popLook.st.gap : root.riceLook.glass || root.riceLook.base === "uwu" ? 0 : 6
+        function ins(e) { return on ? root.popHostFor(kp.anchorItem, kp.screen, e).inner : inset(e) }
+        if (best === "left") c.x = ins("left") + g
+        else if (best === "right") c.x = w - ins("right") - c.width - g
+        else if (best === "top") c.y = ins("top") + g
+        else if (best === "bottom") c.y = h - ins("bottom") - c.height - g
         root.popCard = best ? { screen: kp.screen ? String(kp.screen.name) : "", x: c.x, y: c.y, width: c.width, height: c.height, edge: best } : null
       }
       // высота карточки меняется (список устройств растёт) — у нижней кромки она остаётся прижатой
@@ -1140,10 +1330,10 @@ Item {
       readonly property color accent: Commons.Color.accent
       readonly property color line: root.skin.borderWidth > 0 ? root.skin.borderColor : Commons.Color.popups.border
       // у Vitreus (кроме Retro) — тонкая ручка по центру верхней кромки, как у его карточек; иначе литой язычок
-      readonly property bool grip: (root.riceLook.liquid && root.riceLook.base !== "retro") || root.riceLook.rice === "caelestia"
+      readonly property bool grip: (root.riceLook.liquid && root.riceLook.base !== "retro") || root.riceLook.rice === "caelestia" || root.popLook.on
       // панель сама просит ручку в строке заголовка (HEX, modules/HxPop.qml): «::» справа её цветом и шрифтом
       readonly property var inTitle: owner && owner.popGrip ? owner.popGrip : null
-      x: inTitle ? card.width - width - 2 : grip ? (card.width - width) / 2 : 24; y: inTitle ? 1 : grip ? 4 : -11
+      x: inTitle ? card.width - width - 2 : grip ? (card.width - width) / 2 : 24; y: inTitle ? 1 : grip ? (root.popLook.on && root.popLook.tile ? 15 : 4) : -11
       width: inTitle ? 34 : grip ? 64 : 78; height: inTitle ? inTitle.height : grip ? 14 : 24
       Text {
         visible: !!tab.inTitle
@@ -1157,7 +1347,7 @@ Item {
         visible: tab.grip && !tab.inTitle
         anchors.centerIn: parent
         width: 40; height: 4; radius: 2
-        color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, tabHover.hovered ? 0.7 : 0.4)
+        color: root.popLook.grip(tabHover.hovered ? 0.7 : 0.4)
       }
       // литой язычок: основание темнее, лицо цветом акцента, блик, контур
       Item {
@@ -1176,6 +1366,8 @@ Item {
         var kp = tab.kp
         tab.card.x = Qt.binding(function() { return kp.morphed(kp.morphFrom.x, kp.cardOrigin.x) })
         tab.card.y = Qt.binding(function() { return kp.morphed(kp.morphFrom.y, kp.cardOrigin.y) })
+        var sk = root.popDressing(tab.card.parent, "omarchyPopSkin")
+        if (sk) sk.place()
         if (root.popDetached === tab.owner) root.popDetached = null
       }
       // поверх MouseArea: DragHandler в её родителе нажатия не видит
@@ -1203,9 +1395,15 @@ Item {
             }
             // отпустили у кромки рамки / бара (ближе 32 px) — вплотную к ней, мост сольёт карточку с ней
             var kp = tab.kp, c = tab.card, w = kp.width, h = kp.height
-            function ok(e) { return root.mergePopups && (root.skin.framed || e === root.position) }
+            function ok(e) { return root.popEdgeOk(e) }
             var d = { left: c.x - tab.inset("left"), right: w - tab.inset("right") - (c.x + c.width),
                       top: c.y - tab.inset("top"), bottom: h - tab.inset("bottom") - (c.y + c.height) }
+            if (root.popNearHome(d[root.position])) {
+              tab.home()
+              root.savePopPlace(tab.key, null)
+              if (typeof kp.publishCard === "function") Qt.callLater(kp.publishCard)
+              return
+            }
             var best = "", bd = 32
             for (var e in d) if (ok(e) && Math.abs(d[e]) < bd) { bd = Math.abs(d[e]); best = e }
             tab.snap(best)
@@ -1239,6 +1437,18 @@ Item {
   property var popCard: null
   // карточку утащили за язычок — её место знает язычок, а не KeyboardPanel (тот публикует место у бара)
   function notePopoutCard(card) { if (popDetached === null) popCard = card && activePopout ? card : null }
+  // Панель, открытая вместо другой в той же части бара, перетекает из её карточки (сток, plugins/bar/Bar.qml). Только с
+  // обликом райса: он ведёт и форму окна (PopSkin.qml); меню и утащенные окна — не в счёт.
+  property var popLastHost: null
+  function popoutSectionOf(owner) {
+    for (var i = 0; i < moduleSlots.length; i++) if (moduleSlots[i] && moduleSlots[i].activeItem === owner) return String(moduleSlots[i].region).replace(/^center.*$/, "center")
+    return ""
+  }
+  function popoutCardFor(owner) {
+    var c = popCard, s = popoutSectionOf(owner)
+    if (!popLook.on || !c || c.menu || popDetached !== null || !s || s !== popoutSectionOf(activePopout) || popPlaceOf(popKeyOf(owner, ""))) return null
+    return { screen: c.screen, x: c.x, y: c.y, width: c.width, height: c.height }
+  }
   // слияние — только у бара во всю длину края (рамка, сплошной); у плавающих пилюль и островов зазор — часть вида
   readonly property bool mergePopups: !transparent && skin.value("mergePopups") !== false
     && ["floating", "pill", "islands", "notches", "notch", "hug"].indexOf(String(skin.value("shape"))) === -1
