@@ -13,6 +13,7 @@ QtObject {
 
   readonly property string path: Quickshell.env("HOME") + "/.config/omarchy/style.json"
   property var raw: ({})
+  property bool known: false // style.json прочитан: до этого неизвестно, чей бар рисовать
   readonly property var rices: ["vitreus", "glyph", "yami", "rumda", "surface", "cozytile", "bruteon", "unit3", "space", "crt", "modern", "quest", "room", "handheld", "fantasy", "angelos", "mono", "wired", "hex", "caelestia", "dotmatrix"]
   readonly property string rice: {
     var r = String(raw.rice || "")
@@ -93,8 +94,8 @@ QtObject {
     path: look.path
     watchChanges: true
     printErrors: false
-    onLoaded: { try { look.raw = JSON.parse(text() || "{}") || {} } catch (e) { look.raw = {} } }
-    onLoadFailed: look.raw = {}
+    onLoaded: { try { look.raw = JSON.parse(text() || "{}") || {} } catch (e) { look.raw = {} } look.known = true }
+    onLoadFailed: { look.raw = {}; look.known = true }
     // style.json пишется на месте — text() в сигнале ещё старый
     onFileChanged: reload()
   }

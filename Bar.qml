@@ -45,6 +45,11 @@ Item {
   readonly property alias riceHost: riceHostObj
   RiceHost { id: riceHostObj; bar: root; rice: root.riceLook.rice }
   readonly property bool barHidden: barOff || riceHostObj.ready
+  // Нужны ли свои панели. Через callLater: иначе при уходе с caelestia бар создаётся, пока barHidden ещё true, и остаётся
+  // за краем экрана.
+  readonly property bool ownBarWanted: riceLookObj.known && !riceHostObj.owns
+  property bool ownBar: false
+  onOwnBarWantedChanged: Qt.callLater(function() { root.ownBar = root.ownBarWanted })
   property string home: Quickshell.env("HOME")
   property string stateHome: home + "/.local/state"
   property string omarchyConfigDir: home + "/.config/omarchy"
@@ -1889,7 +1894,7 @@ Item {
   // Бар рисует райс (caelestia) — свои панели не создаём вовсе: их копии виджетов зря опрашивали бы сеть и перехватывали
   // IPC-команды (`omarchy-shell omarchy.agents toggle` открывал панель спрятанного бара, а не ту, что под значком).
   Variants {
-    model: riceHostObj.owns ? [] : Quickshell.screens
+    model: root.ownBar ? Quickshell.screens : []
 
     delegate: Component {
       BarPanel {
@@ -2422,6 +2427,7 @@ Item {
             id: deskReg
             active: card.registered
             sourceComponent: card.registered ? card.registryComponent : null
+            Component.onDestruction: sourceComponent = null // см. registryLoader
             anchors.fill: parent
             onLoaded: { card.injectProps(); Qt.callLater(card.injectProps) }
           }
@@ -3043,6 +3049,8 @@ Item {
       id: registryLoader
       active: slot.registered
       sourceComponent: slot.registered ? slot.registryComponent : null
+      // Qt (6.12): Loader, удаляясь, уничтожает и общий Component из реестра — виджет потом не создать; отвязываем заранее
+      Component.onDestruction: sourceComponent = null
       anchors.fill: parent
       // skin: поля под облик райса и перекраска модуля в его цвет (shaders/ricetint.frag)
       anchors.leftMargin: root.vertical ? 0 : slot.dressStart
