@@ -1886,8 +1886,10 @@ Item {
     }
   }
 
+  // Бар рисует райс (caelestia) — свои панели не создаём вовсе: их копии виджетов зря опрашивали бы сеть и перехватывали
+  // IPC-команды (`omarchy-shell omarchy.agents toggle` открывал панель спрятанного бара, а не ту, что под значком).
   Variants {
-    model: Quickshell.screens
+    model: riceHostObj.owns ? [] : Quickshell.screens
 
     delegate: Component {
       BarPanel {

@@ -13,6 +13,7 @@ Item {
   readonly property var hosted: ["caelestia"]
   readonly property bool wanted: hosted.indexOf(rice) !== -1
   readonly property bool ready: wanted && loader.status === Loader.Ready && loader.item !== null
+  readonly property bool owns: wanted && loader.status !== Loader.Error // бар за райсом, даже пока грузится
   readonly property var item: ready ? loader.item : null
 
   Loader {
